@@ -71,7 +71,7 @@ export function Wizard({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <div className="mb-8 h-1.5 overflow-hidden rounded-full bg-white/8">
-          <motion.div className="h-full rounded-full bg-[image:var(--accent-grad)] shadow-[0_0_16px_rgba(52,211,153,.7)]" animate={{ width: `${((step + 1) / STEPS.length) * 100}%` }} transition={{ type: 'spring', stiffness: 140, damping: 22 }} />
+          <motion.div className="h-full rounded-full bg-[image:var(--accent-grad)]" animate={{ width: `${((step + 1) / STEPS.length) * 100}%` }} transition={{ type: 'spring', stiffness: 140, damping: 22 }} />
         </div>
 
         <div className="relative">
@@ -293,7 +293,7 @@ function Seal() {
       <motion.div className="absolute inset-0 rounded-full border-2 border-dashed border-mint/50" initial={{ rotate: -90, scale: 1.6, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ delay: 0.45, type: 'spring', stiffness: 180, damping: 14 }} />
       <svg viewBox="0 0 52 52" className="relative size-20">
         <motion.circle cx="26" cy="26" r="24" fill="none" stroke="url(#sg)" strokeWidth="2.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />
-        <motion.path d="M15 27 l7 7 l15 -16" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.4, duration: 0.4, ease: 'easeOut' }} />
+        <motion.path d="M15 27 l7 7 l15 -16" fill="none" stroke="#0b6b4f" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.4, duration: 0.4, ease: 'easeOut' }} />
         <defs>
           <linearGradient id="sg" x1="0" x2="1">
             <stop offset="0" stopColor="#6ee7b7" />

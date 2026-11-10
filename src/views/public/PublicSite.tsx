@@ -42,10 +42,8 @@ function useLenis(enabled: boolean) {
 function useLiteDevice() {
   return useMemo(() => {
     if (typeof window === 'undefined') return true
-    const q = new URLSearchParams(window.location.search).get('lite')
-    if (q) return q === '1'
-    const cores = navigator.hardwareConcurrency ?? 4
-    return window.innerWidth < 640 || cores <= 2
+    // variante enterprise: siempre la esfera de partículas, sobria
+    return true
   }, [])
 }
 
@@ -94,7 +92,7 @@ const wrap = 'mx-auto w-full max-w-6xl px-[max(16px,env(safe-area-inset-left,0px
 function Logo() {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="grid size-9 place-items-center rounded-xl bg-[image:var(--accent-grad)] font-display text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,.8)]">{BRAND.short}</div>
+      <div className="grid size-9 place-items-center rounded-xl bg-[image:var(--accent-grad)] on-dark text-white font-display text-sm font-bold">{BRAND.short}</div>
       <div className="leading-tight">
         <div className="font-display text-[15px] font-semibold tracking-tight">{BRAND.name}</div>
         <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-mist">{BRAND.tagline}</div>
@@ -297,7 +295,7 @@ function HowItWorks() {
       </Reveal>
       <div ref={ref} className="relative mt-12 pl-12 sm:pl-16">
         <div className="absolute bottom-2 left-[19px] top-2 w-[2px] rounded bg-white/8 sm:left-[27px]" />
-        <motion.div className="absolute bottom-2 left-[19px] top-2 w-[2px] origin-top rounded bg-[image:linear-gradient(#6ee7b7,#34d399)] shadow-[0_0_14px_rgba(52,211,153,.7)] sm:left-[27px]" style={{ scaleY: line }} />
+        <motion.div className="absolute bottom-2 left-[19px] top-2 w-[2px] origin-top rounded bg-[#0b6b4f] sm:left-[27px]" style={{ scaleY: line }} />
         <div className="flex flex-col gap-6">
           {steps.map((s, i) => (
             <Reveal key={s.title} delay={0.05}>

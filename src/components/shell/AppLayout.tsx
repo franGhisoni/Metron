@@ -33,9 +33,9 @@ export function AppLayout<T extends string>({
 }) {
   return (
     <div className="relative min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="sticky top-0 hidden h-screen flex-col border-r border-white/8 bg-ink-950/40 p-4 backdrop-blur-xl lg:flex">
+      <aside className="on-dark sticky top-0 hidden h-screen flex-col bg-[#0f1b2d] p-4 lg:flex">
         <div className="mb-8 flex items-center gap-2.5 px-2 pt-2">
-          <div className="grid size-9 place-items-center rounded-xl bg-[image:var(--accent-grad)] font-display text-sm font-bold">{BRAND.short}</div>
+          <div className="grid size-9 place-items-center rounded-xl bg-[image:var(--accent-grad)] on-dark text-white font-display text-sm font-bold">{BRAND.short}</div>
           <div className="leading-tight">
             <div className="font-display text-[15px] font-semibold">{BRAND.name}</div>
             <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-mist">{subtitle}</div>
@@ -50,7 +50,7 @@ export function AppLayout<T extends string>({
             >
               {active === it.id && (
                 <motion.span layoutId={`${layoutKey}-nav`} className="absolute inset-0 rounded-xl border border-white/10 bg-white/8" transition={{ type: 'spring', stiffness: 380, damping: 32 }}>
-                  <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[image:linear-gradient(#6ee7b7,#34d399)] shadow-[0_0_10px_rgba(52,211,153,.8)]" />
+                  <span className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-[#6fd3a8]" />
                 </motion.span>
               )}
               <it.icon className="relative size-4" strokeWidth={1.8} />
@@ -64,9 +64,9 @@ export function AppLayout<T extends string>({
 
       <div className="min-w-0">
         {/* tabs en celular y tablet */}
-        <div className="sticky z-30 border-b border-white/8 bg-ink-950/70 backdrop-blur-xl lg:hidden" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
+        <div className="sticky z-30 border-b border-white/8 bg-[#ffffff] lg:hidden" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
           <div className="flex items-center gap-2 px-4 pt-3">
-            <div className="grid size-7 place-items-center rounded-lg bg-[image:var(--accent-grad)] font-display text-[11px] font-bold">{BRAND.short}</div>
+            <div className="grid size-7 place-items-center rounded-lg bg-[image:var(--accent-grad)] on-dark text-white font-display text-[11px] font-bold">{BRAND.short}</div>
             <div className="font-display text-sm font-semibold">{BRAND.name}</div>
             <div className="ml-auto text-[10px] font-semibold uppercase tracking-[0.16em] text-mist">{subtitle}</div>
           </div>

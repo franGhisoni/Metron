@@ -114,7 +114,7 @@ function Blob({ lite }: { lite: boolean }) {
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         </bufferGeometry>
-        <pointsMaterial ref={ptsMat} map={sprite} alphaTest={0.01} size={lite ? 0.06 : 0.045} sizeAttenuation transparent depthWrite={false} color="#6ee7b7" opacity={0.1} blending={THREE.AdditiveBlending} />
+        <pointsMaterial ref={ptsMat} map={sprite} alphaTest={0.01} size={lite ? 0.06 : 0.045} sizeAttenuation transparent depthWrite={false} color="#6ee7b7" opacity={0.1} blending={THREE.NormalBlending} />
       </points>
     </group>
   )

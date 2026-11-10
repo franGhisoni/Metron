@@ -4,13 +4,11 @@ import { useState } from 'react'
 import { useDemo, type Role } from '@/store/store'
 import { useToast } from '@/components/ui'
 import { cn } from '@/lib/utils'
-import { LiquidGlassBackground } from './LiquidGlass'
 
 export function Background() {
   return (
     <>
       <div className="aurora" aria-hidden />
-      <LiquidGlassBackground />
       <div className="noise" aria-hidden />
     </>
   )
@@ -29,7 +27,7 @@ export function RoleSwitcher() {
   const [confirm, setConfirm] = useState(false)
   return (
     <div
-      className="no-print fixed z-[90] flex items-center gap-2 rounded-2xl border border-white/12 bg-ink-900/80 p-1.5 shadow-2xl backdrop-blur-xl"
+      className="no-print fixed z-[90] flex items-center gap-2 rounded-2xl border border-white/12 bg-[#ffffff] p-1.5 shadow-lg"
       style={{ right: 'max(12px, env(safe-area-inset-right, 0px))', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
     >
       <span className="inline-flex items-center gap-1.5 rounded-lg pl-1.5 text-[11px] font-semibold text-mist md:px-2">
@@ -43,7 +41,7 @@ export function RoleSwitcher() {
           <button
             key={r.value}
             onClick={() => setRole(r.value)}
-            className={cn('relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors', role === r.value ? 'text-white' : 'text-mist hover:text-white')}
+            className={cn('relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors', role === r.value ? 'text-[#ffffff]' : 'text-mist hover:text-white')}
           >
             {role === r.value && <motion.span layoutId="role-pill" className="absolute inset-0 rounded-lg bg-[image:var(--accent-grad)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
             <span className="relative">{r.label}</span>

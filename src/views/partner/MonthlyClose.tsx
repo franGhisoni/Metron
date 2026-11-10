@@ -91,7 +91,7 @@ export function MonthlyClose({ goto }: { goto: (s: PSec) => void }) {
 
       {phase === 'idle' && (
         <Glass className="grad-border flex flex-col items-center gap-5 p-10 text-center">
-          <div className="grid size-16 place-items-center rounded-2xl bg-[image:var(--accent-grad)] shadow-[0_0_40px_-6px_rgba(16,185,129,.9)]">
+          <div className="grid size-16 place-items-center rounded-2xl bg-[image:var(--accent-grad)]">
             <FileSpreadsheet className="size-7" />
           </div>
           <div>

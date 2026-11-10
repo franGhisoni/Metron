@@ -204,7 +204,7 @@ function Home({ goto }: { goto: (s: PSec) => void }) {
       <div className="grid gap-3 lg:grid-cols-5">
         <Glass className="p-5 lg:col-span-3">
           <ChartHead title="Aportes contra retiros" sub="Por mes, últimos 12 meses. Incluye devoluciones de capital al vencimiento." />
-          <DoubleBars data={flows} a={{ key: 'aportes', name: 'Aportes', color: '#10b981' }} b={{ key: 'retiros', name: 'Retiros', color: '#9fb8ad' }} height={250} />
+          <DoubleBars data={flows} a={{ key: 'aportes', name: 'Aportes', color: '#0b6b4f' }} b={{ key: 'retiros', name: 'Retiros', color: '#2f4a6b' }} height={250} />
         </Glass>
         <Glass className="p-5 lg:col-span-2">
           <ChartHead title="Vencimientos próximos" sub="Capital que vence en los próximos 6 meses" />

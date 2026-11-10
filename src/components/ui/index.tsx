@@ -224,7 +224,7 @@ export function Modal({
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-[80] flex items-end justify-center p-3 sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className="absolute inset-0 bg-ink-950/70 backdrop-blur-sm" onClick={onClose} />
+          <div className="absolute inset-0 bg-[#0f1b2d]/45" onClick={onClose} />
           <motion.div
             role="dialog"
             aria-modal="true"
@@ -265,7 +265,7 @@ export function Drawer({ open, onClose, children, title }: { open: boolean; onCl
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-[70]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <div className="absolute inset-0 bg-ink-950/60 backdrop-blur-sm" onClick={onClose} />
+          <div className="absolute inset-0 bg-[#0f1b2d]/40" onClick={onClose} />
           <motion.aside
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
@@ -383,7 +383,7 @@ export function Avatar({ name, size = 40, className }: { name: string; size?: nu
   return (
     <div
       className={cn('grid shrink-0 place-items-center rounded-full font-display font-semibold text-white', className)}
-      style={{ width: size, height: size, fontSize: size * 0.36, background: 'linear-gradient(135deg, rgba(16,185,129,.9), rgba(52,211,153,.75))', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.25)' }}
+      style={{ width: size, height: size, fontSize: size * 0.36, background: '#1f3b5c', color: '#ffffff', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.12)' }}
     >
       {ini}
     </div>

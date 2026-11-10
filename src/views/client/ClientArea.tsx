@@ -49,7 +49,7 @@ function Login() {
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="w-full max-w-md">
         <Glass className="grad-border p-7 sm:p-9">
           <div className="mb-8 flex items-center gap-2.5">
-            <div className="grid size-10 place-items-center rounded-xl bg-[image:var(--accent-grad)] font-display text-sm font-bold">{BRAND.short}</div>
+            <div className="grid size-10 place-items-center rounded-xl bg-[image:var(--accent-grad)] on-dark text-white font-display text-sm font-bold">{BRAND.short}</div>
             <div className="leading-tight">
               <div className="font-display font-semibold">{BRAND.name}</div>
               <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-mist">Portal de clientes</div>
@@ -243,7 +243,7 @@ function Resumen({ goto }: { goto: (s: Sec) => void }) {
       </div>
       <Glass className="p-5">
         <ChartHead title="Retirado contra reinvertido" sub="Qué hiciste con el rendimiento de cada mes" />
-        <DoubleBars data={d.series} a={{ key: 'reinvertido', name: 'Reinvertido', color: '#10b981' }} b={{ key: 'retirado', name: 'Retirado', color: '#9fb8ad' }} height={230} />
+        <DoubleBars data={d.series} a={{ key: 'reinvertido', name: 'Reinvertido', color: '#0b6b4f' }} b={{ key: 'retirado', name: 'Retirado', color: '#2f4a6b' }} height={230} />
       </Glass>
     </div>
   )
@@ -520,7 +520,7 @@ function ContractCard() {
           rx.set(0)
           ry.set(0)
         }}
-        className="grad-border relative aspect-[1.6/1] overflow-hidden rounded-3xl p-6 shadow-[0_30px_80px_-20px_rgba(16,185,129,.6)]"
+        className="on-dark grad-border relative aspect-[1.6/1] text-white overflow-hidden rounded-2xl p-6 shadow-[0_20px_40px_-20px_rgba(15,27,45,.45)]"
       >
         <div className="absolute inset-0 bg-[linear-gradient(135deg,#052e22_0%,#0a2a20_40%,#062a24_100%)]" />
         <div className="absolute -right-16 -top-20 size-64 rounded-full bg-brand/40 blur-3xl" />
@@ -765,7 +765,7 @@ function ActionCard({ icon: Icon, title, text, onClick, highlight }: { icon: typ
   return (
     <button onClick={onClick} className="group text-left transition-transform active:scale-[0.98]">
       <Glass className={cn('flex h-full items-center gap-4 p-5 transition-colors group-hover:border-white/20', highlight && 'grad-border')}>
-        <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[image:var(--accent-grad)] shadow-[0_0_24px_-6px_rgba(16,185,129,.9)]">
+        <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[image:var(--accent-grad)]">
           <Icon className="size-5" />
         </div>
         <div className="min-w-0">
