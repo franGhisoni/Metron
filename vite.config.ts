@@ -10,5 +10,6 @@ const single = process.env.SINGLE === '1'
 export default defineConfig({
   plugins: [react(), tailwindcss(), ...(single ? [viteSingleFile()] : [])],
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
+  preview: { allowedHosts: true },
   build: single ? { outDir: 'dist-single', chunkSizeWarningLimit: 4000 } : { chunkSizeWarningLimit: 1500 },
 })

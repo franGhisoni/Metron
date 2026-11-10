@@ -13,18 +13,20 @@ import {
   LayoutGrid,
   Lock,
   LogOut,
+  Percent,
   PiggyBank,
   Repeat2,
   ScrollText,
   Send,
+  Star,
   TrendingUp,
   Wallet,
 } from 'lucide-react'
 import { BRAND } from '@/config'
 import { useDemo } from '@/store/store'
-import { AppLayout, type NavItem } from '@/components/shell/AppLayout'
+import { AppLayout, PageTitle, type NavItem } from '@/components/shell/AppLayout'
 import { AreaTrend, BarsMonthly, DoubleBars } from '@/components/charts'
-import { Avatar, Badge, Button, Field, Glass, Input, Item, Modal, Money, Progress, SectionHead, Select, Shake, Skeleton, Stagger, StatusBadge, useNotYet, useToast } from '@/components/ui'
+import { Avatar, Badge, Button, Field, Glass, Input, Item, KpiCard, Modal, Money, Progress, SectionHead, Segmented, Select, Shake, Skeleton, Stagger, StatusBadge, useNotYet, useToast } from '@/components/ui'
 import { cn, fdate, money, monthName, parseISO, pct } from '@/lib/utils'
 import type { MovementType } from '@/lib/types'
 import type { MonthReport } from '@/lib/ledger'
@@ -49,7 +51,7 @@ function Login() {
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="w-full max-w-md">
         <Glass className="grad-border p-7 sm:p-9">
           <div className="mb-8 flex items-center gap-2.5">
-            <div className="grid size-10 place-items-center rounded-xl bg-[image:var(--accent-grad)] font-display text-sm font-bold">{BRAND.short}</div>
+            <div className="grid size-10 place-items-center rounded-xl bg-[image:var(--accent-grad)] on-mint font-display text-sm font-bold">{BRAND.short}</div>
             <div className="leading-tight">
               <div className="font-display font-semibold">{BRAND.name}</div>
               <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-mist">Portal de clientes</div>
@@ -104,35 +106,29 @@ function Portal() {
       onChange={setSec}
       layoutKey="client"
       subtitle="Portal de clientes"
-      footer={
-        <div className="flex items-center gap-3 rounded-xl border border-white/8 p-3">
-          <Avatar name={d.client.name} size={34} />
-          <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate text-sm font-semibold">{d.client.name}</div>
-            <div className="truncate text-[11px] text-mist">{d.contract.number}</div>
+      search="Buscar movimientos, reportes y solicitudes"
+      primary={{ label: 'Nueva solicitud', onClick: () => setSec('solicitudes') }}
+      bell={{ label: 'Último cierre publicado', dot: true, onClick: () => setSec('reportes') }}
+      user={{ name: d.client.name, onClick: () => setSec('contrato') }}
+      highlight={
+        <button onClick={() => setSec('solicitudes')} className="glass block w-full p-4 text-left">
+          <div className="text-[12px] text-fog">Disponible para retirar hoy</div>
+          <div className="num mt-1.5 font-display text-[26px] font-medium leading-none tracking-tight">{money(d.available)}</div>
+          <div className="num mt-2 text-[11px] text-mist">
+            Capital libre el {fdate(d.contract.maturity)} · faltan {d.progress.daysLeft} días
           </div>
-          <button onClick={() => setClientLoggedIn(false)} className="rounded-lg p-1.5 text-mist hover:bg-white/10 hover:text-white" title="Salir">
+        </button>
+      }
+      footer={
+        <div className="flex items-center gap-3 px-1">
+          <Avatar name={d.client.name} size={34} />
+          <div className="hide-collapsed min-w-0 flex-1 leading-tight">
+            <div className="truncate text-sm font-medium">{d.client.name}</div>
+            <div className="truncate text-[11px] text-mist">{d.client.email}</div>
+          </div>
+          <button onClick={() => setClientLoggedIn(false)} className="hide-collapsed rounded-lg p-1.5 text-mist hover:bg-white/10 hover:text-white" title="Salir">
             <LogOut className="size-4" />
           </button>
-        </div>
-      }
-      header={
-        <div className="mb-6 flex flex-col gap-3">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <div className="text-sm text-mist">Hola,</div>
-              <h1 className="text-3xl font-bold sm:text-4xl">{d.client.name.split(' ')[0]}</h1>
-            </div>
-            <Badge tone="mint">
-              <CalendarClock className="size-3" /> Último cierre {d.last ? fdate(d.last.close.date) : ''}
-            </Badge>
-          </div>
-          <div className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-fog">
-            <Lock className="mt-0.5 size-4 shrink-0 text-mint" />
-            <span>
-              Tu capital se puede retirar al vencimiento del contrato, el <span className="num font-semibold text-white">{fdate(d.contract.maturity)}</span>. Todos los meses podés retirar el rendimiento disponible.
-            </span>
-          </div>
         </div>
       }
     >
@@ -154,107 +150,158 @@ function useFirstLoad(ms = 550) {
   return ready
 }
 
-function Stat({ label, icon: Icon, children, sub, className, accent }: { label: string; icon: typeof Wallet; children: ReactNode; sub?: ReactNode; className?: string; accent?: boolean }) {
-  return (
-    <Glass className={cn('flex h-full flex-col justify-between gap-4 p-5', accent && 'grad-border', className)}>
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-[0.12em] text-mist">{label}</span>
-        <Icon className="size-4 text-mist" strokeWidth={1.8} />
-      </div>
-      <div>
-        {children}
-        {sub && <div className="mt-1.5 text-xs text-mist">{sub}</div>}
-      </div>
-    </Glass>
-  )
-}
+type Range = '6' | '12' | 'todo'
+const RANGES: { value: Range; label: string }[] = [
+  { value: '6', label: '6 meses' },
+  { value: '12', label: '12 meses' },
+  { value: 'todo', label: 'Todo' },
+]
+const cut = <T,>(arr: T[], r: Range) => (r === 'todo' ? arr : arr.slice(-Number(r)))
 
 function Resumen({ goto }: { goto: (s: Sec) => void }) {
   const { demoClientId } = useDemo()
   const d = useClientData(demoClientId)
   const ready = useFirstLoad()
+  const [tab, setTab] = useState<'general' | 'rendimiento'>('general')
+  const [r1, setR1] = useState<Range>('12')
+  const [r2, setR2] = useState<Range>('todo')
+  const flows = cut(d.series, r1)
+  const cap = cut(d.series, r2)
+  const best = useMemo(() => [...d.series].sort((a, b) => b.rendimiento - a.rendimiento)[0], [d.series])
+  const avg = d.series.length ? d.series.reduce((s, x) => s + x.rendimiento, 0) / d.series.length : 0
+  const avgRate = d.series.length ? d.series.reduce((s, x) => s + x.rate, 0) / d.series.length : 0
+  let acc = 0
+  const accSeries = d.series.map((x) => (acc += x.rendimiento))
+  const head = (
+    <>
+      <PageTitle
+        eyebrow={`Hola, ${d.client.name.split(' ')[0]}`}
+        title="Tu inversión"
+        sub={
+          <>
+            Cómo crece tu capital, cuánto rindió cada mes y qué hiciste con ese rendimiento. Datos al último cierre, el <span className="num text-fog">{d.last ? fdate(d.last.close.date) : ''}</span>.
+          </>
+        }
+        right={
+          <Badge tone="mint">
+            <CalendarClock className="size-3" /> Próximo cierre el 29
+          </Badge>
+        }
+      />
+      <Segmented
+        variant="tabs"
+        layoutId="cli-tabs"
+        value={tab}
+        onChange={setTab}
+        className="mb-5"
+        options={[
+          { value: 'general', label: 'General' },
+          { value: 'rendimiento', label: 'Rendimiento por mes' },
+        ]}
+      />
+    </>
+  )
   if (!ready)
     return (
-      <div className="grid gap-3 md:grid-cols-4">
-        <Skeleton className="h-40 md:col-span-2 md:row-span-2 md:h-auto" />
-        <Skeleton className="h-36" />
-        <Skeleton className="h-36" />
-        <Skeleton className="h-36" />
-        <Skeleton className="h-36" />
-        <Skeleton className="h-72 md:col-span-4" />
+      <div>
+        {head}
+        <div className="grid gap-4 md:grid-cols-4">
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+          <Skeleton className="h-36" />
+          <Skeleton className="h-80 md:col-span-2" />
+          <Skeleton className="h-80 md:col-span-2" />
+        </div>
       </div>
     )
   return (
-    <div className="flex flex-col gap-3">
-      <Stagger className="grid gap-3 md:grid-cols-4">
-        <Item className="md:col-span-2 md:row-span-2">
-          <Stat label="Capital invertido" icon={PiggyBank} accent sub={`Contrato ${d.contract.number}`}>
-            <Money value={d.balance.capital} className="block font-display text-[clamp(2.2rem,5vw,3.6rem)] font-bold leading-none" />
-            <div className="mt-5">
-              <div className="mb-2 flex justify-between text-xs text-mist">
-                <span>Plazo del contrato</span>
-                <span className="num">
-                  {Math.round(d.progress.pct)}% · faltan {d.progress.daysLeft} días
-                </span>
-              </div>
-              <Progress value={d.progress.pct} />
-              <div className="mt-2 flex justify-between text-[11px] text-mist">
-                <span className="num">{fdate(d.contract.start)}</span>
-                <span className="num">Vence {fdate(d.contract.maturity)}</span>
-              </div>
-            </div>
-          </Stat>
+    <div className="flex flex-col gap-4">
+      {head}
+      <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Item>
+          <KpiCard icon={PiggyBank} label="Capital invertido" tone="accent" sub={`Contrato ${d.contract.number}`} spark={d.series.map((x) => x.capital)}>
+            <Money value={d.balance.capital} className="whitespace-nowrap" />
+          </KpiCard>
         </Item>
         <Item>
-          <Stat label="Último mes" icon={TrendingUp} sub={d.last ? `${pct(d.last.rate)} en ${monthName(d.last.close.date)}` : ''}>
-            <Money value={d.last?.rendimiento ?? 0} className="block font-display text-2xl font-bold text-good" />
-          </Stat>
+          <KpiCard icon={TrendingUp} label="Rendimiento del último mes" sub={d.last ? `${pct(d.last.rate)} en ${monthName(d.last.close.date)}` : ''} spark={d.series.map((x) => x.rendimiento)}>
+            <Money value={d.last?.rendimiento ?? 0} className="whitespace-nowrap" />
+          </KpiCard>
         </Item>
         <Item>
-          <Stat label="Rendimiento acumulado" icon={BadgeDollarSign} sub="Desde el inicio del contrato">
-            <Money value={d.balance.rendAcum} className="block font-display text-2xl font-bold" />
-          </Stat>
+          <KpiCard icon={BadgeDollarSign} label="Rendimiento acumulado" tone="warm" sub={`${money(avg)} por mes en promedio`} spark={accSeries}>
+            <Money value={d.balance.rendAcum} className="whitespace-nowrap" />
+          </KpiCard>
         </Item>
         <Item>
-          <Stat label="Disponible para retirar" icon={Wallet} sub={d.reserved > 0 ? `${money(d.reserved)} ya solicitados` : 'Rendimiento no retirado'}>
-            <Money value={d.available} className="block font-display text-2xl font-bold text-mint-soft" />
-          </Stat>
-        </Item>
-        <Item>
-          <Glass className="flex h-full flex-col justify-between gap-3 p-5">
-            <span className="text-xs font-semibold uppercase tracking-[0.12em] text-mist">Modalidad</span>
-            <div className="font-display text-2xl font-bold capitalize">{d.contract.modality}</div>
-            <Button size="sm" variant="outline" onClick={() => goto('solicitudes')}>
-              Hacer una solicitud <ArrowUpRight className="size-3.5" />
-            </Button>
-          </Glass>
+          <KpiCard icon={Wallet} label="Disponible para retirar" sub={d.reserved > 0 ? `${money(d.reserved)} ya solicitados` : 'Rendimiento no retirado'} onClick={() => goto('solicitudes')}>
+            <Money value={d.available} className="whitespace-nowrap text-mint-soft" />
+          </KpiCard>
         </Item>
       </Stagger>
 
-      <div className="grid gap-3 lg:grid-cols-5">
-        <Glass className="p-5 lg:col-span-3">
-          <ChartHead title="Evolución del capital" sub="Capital al cierre de cada mes" />
-          <AreaTrend data={d.series} dataKey="capital" name="Capital" id="cli-cap" height={250} />
-        </Glass>
-        <Glass className="p-5 lg:col-span-2">
-          <ChartHead title="Rendimiento de cada mes" sub="El mes más alto, resaltado" />
-          <BarsMonthly data={d.series} dataKey="rendimiento" name="Rendimiento" height={250} />
-        </Glass>
-      </div>
-      <Glass className="p-5">
-        <ChartHead title="Retirado contra reinvertido" sub="Qué hiciste con el rendimiento de cada mes" />
-        <DoubleBars data={d.series} a={{ key: 'reinvertido', name: 'Reinvertido', color: '#10b981' }} b={{ key: 'retirado', name: 'Retirado', color: '#9fb8ad' }} height={230} />
+      <Glass className="flex flex-wrap items-center gap-x-8 gap-y-4 px-5 py-4">
+        <div className="flex min-w-[260px] flex-1 items-center gap-4">
+          <Lock className="size-4 shrink-0 text-mint" strokeWidth={1.8} />
+          <div className="min-w-0 flex-1">
+            <div className="mb-1.5 flex justify-between gap-3 text-[12px] text-mist">
+              <span>
+                Plazo del contrato · capital libre el <span className="num text-fog">{fdate(d.contract.maturity)}</span>
+              </span>
+              <span className="num">
+                {Math.round(d.progress.pct)}% · faltan {d.progress.daysLeft} días
+              </span>
+            </div>
+            <Progress value={d.progress.pct} className="h-1.5" />
+          </div>
+        </div>
+        <div className="flex items-center gap-3 text-[13px]">
+          <span className="text-mist">Modalidad</span>
+          <span className="font-medium capitalize">{d.contract.modality}</span>
+        </div>
+        <Button size="sm" variant="secondary" onClick={() => goto('solicitudes')}>
+          Hacer una solicitud <ArrowUpRight className="size-3.5" />
+        </Button>
       </Glass>
+
+      {tab === 'general' ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Glass className="p-5 sm:p-6">
+            <ChartHead title="Reinvertido y retirado" sub="Qué hiciste con lo que rindió cada mes" right={<Segmented layoutId="cli-r1" value={r1} onChange={setR1} options={RANGES} />} />
+            <DoubleBars data={flows} a={{ key: 'reinvertido', name: 'Reinvertido' }} b={{ key: 'retirado', name: 'Retirado' }} net={{ name: 'Rindió', value: flows.reduce((s, x) => s + x.rendimiento, 0) }} height={280} />
+          </Glass>
+          <Glass className="p-5 sm:p-6">
+            <ChartHead title="Evolución del capital" sub="Capital al cierre de cada mes" right={<Segmented layoutId="cli-r2" value={r2} onChange={setR2} options={RANGES} />} />
+            <AreaTrend data={cap} dataKey="capital" name="Capital" id="cli-cap" height={306} />
+          </Glass>
+        </div>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Glass className="p-5 sm:p-6 lg:col-span-2">
+            <ChartHead title="Rendimiento de cada mes" sub="El mes más alto, resaltado" />
+            <BarsMonthly data={d.series} dataKey="rendimiento" name="Rendimiento" height={300} />
+          </Glass>
+          <div className="grid gap-4">
+            <KpiCard icon={Star} label="Mejor mes" sub={best ? `${money(best.rendimiento)} de rendimiento` : ''}>
+              <span className="capitalize">{best?.label ?? ''}</span>
+            </KpiCard>
+            <KpiCard icon={Percent} label="Tasa promedio" sub={`En ${d.series.length} cierres`} spark={d.series.map((x) => x.rate)}>
+              <span className="num">{pct(avgRate)}</span>
+            </KpiCard>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
 export function ChartHead({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) {
   return (
-    <div className="mb-4 flex items-start justify-between gap-3">
+    <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h3 className="text-base font-semibold">{title}</h3>
-        {sub && <p className="text-xs text-mist">{sub}</p>}
+        <h3 className="text-[16px] font-medium tracking-[-0.01em]">{title}</h3>
+        {sub && <p className="mt-0.5 text-[12px] text-mist">{sub}</p>}
       </div>
       {right}
     </div>
@@ -343,7 +390,7 @@ export function MovementsTable({ rows, compact }: { rows: ReturnType<typeof useC
               {rows.map((m) => {
                 const neutral = m.type === 'reinversion'
                 return (
-                  <motion.tr key={m.id} layout initial={{ opacity: 0, backgroundColor: 'rgba(52,211,153,0.12)' }} animate={{ opacity: 1, backgroundColor: 'rgba(0,0,0,0)' }} transition={{ duration: 0.8 }} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]">
+                  <motion.tr key={m.id} layout initial={{ opacity: 0, backgroundColor: 'rgba(143,220,170,0.12)' }} animate={{ opacity: 1, backgroundColor: 'rgba(0,0,0,0)' }} transition={{ duration: 0.8 }} className="border-b border-white/5 last:border-0 hover:bg-white/[0.03]">
                     <td className="num px-5 py-3 text-fog">{fdate(m.date)}</td>
                     <td className="px-3 py-3">
                       <Badge tone={TYPE_TONE[m.type]}>{TYPE_LABEL[m.type]}</Badge>
@@ -520,7 +567,7 @@ function ContractCard() {
           rx.set(0)
           ry.set(0)
         }}
-        className="grad-border relative aspect-[1.6/1] overflow-hidden rounded-3xl p-6 shadow-[0_30px_80px_-20px_rgba(16,185,129,.6)]"
+        className="grad-border relative aspect-[1.6/1] overflow-hidden rounded-3xl p-6 shadow-[0_30px_80px_-20px_rgba(143,220,170,.6)]"
       >
         <div className="absolute inset-0 bg-[linear-gradient(135deg,#052e22_0%,#0a2a20_40%,#062a24_100%)]" />
         <div className="absolute -right-16 -top-20 size-64 rounded-full bg-brand/40 blur-3xl" />
@@ -765,7 +812,7 @@ function ActionCard({ icon: Icon, title, text, onClick, highlight }: { icon: typ
   return (
     <button onClick={onClick} className="group text-left transition-transform active:scale-[0.98]">
       <Glass className={cn('flex h-full items-center gap-4 p-5 transition-colors group-hover:border-white/20', highlight && 'grad-border')}>
-        <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[image:var(--accent-grad)] shadow-[0_0_24px_-6px_rgba(16,185,129,.9)]">
+        <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-[image:var(--accent-grad)] on-mint shadow-[0_0_24px_-6px_rgba(143,220,170,.9)]">
           <Icon className="size-5" />
         </div>
         <div className="min-w-0">

@@ -62,7 +62,7 @@ export function PublicSite() {
       {/* Escena 3D fija detrás del contenido; con movimiento reducido se usa un orbe estático */}
       <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
         {reduce ? (
-          <div className="absolute right-[8%] top-[18%] size-[38vmin] rounded-full opacity-70 blur-[2px]" style={{ background: 'radial-gradient(circle at 35% 30%, #d1fae5, #10b981 40%, #0f766e 75%, transparent 76%)' }} />
+          <div className="absolute right-[8%] top-[18%] size-[38vmin] rounded-full opacity-70 blur-[2px]" style={{ background: 'radial-gradient(circle at 35% 30%, #e3f5e9, #5fc48c 40%, #0f766e 75%, transparent 76%)' }} />
         ) : (
           <Suspense fallback={null}>
             <Hero3D lite={lite} />
@@ -94,7 +94,7 @@ const wrap = 'mx-auto w-full max-w-6xl px-[max(16px,env(safe-area-inset-left,0px
 function Logo() {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="grid size-9 place-items-center rounded-xl bg-[image:var(--accent-grad)] font-display text-sm font-bold shadow-[0_0_24px_-4px_rgba(16,185,129,.8)]">{BRAND.short}</div>
+      <div className="grid size-9 place-items-center rounded-xl bg-[image:var(--accent-grad)] on-mint font-display text-sm font-bold shadow-[0_0_24px_-4px_rgba(143,220,170,.8)]">{BRAND.short}</div>
       <div className="leading-tight">
         <div className="font-display text-[15px] font-semibold tracking-tight">{BRAND.name}</div>
         <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-mist">{BRAND.tagline}</div>
@@ -297,7 +297,7 @@ function HowItWorks() {
       </Reveal>
       <div ref={ref} className="relative mt-12 pl-12 sm:pl-16">
         <div className="absolute bottom-2 left-[19px] top-2 w-[2px] rounded bg-white/8 sm:left-[27px]" />
-        <motion.div className="absolute bottom-2 left-[19px] top-2 w-[2px] origin-top rounded bg-[image:linear-gradient(#6ee7b7,#34d399)] shadow-[0_0_14px_rgba(52,211,153,.7)] sm:left-[27px]" style={{ scaleY: line }} />
+        <motion.div className="absolute bottom-2 left-[19px] top-2 w-[2px] origin-top rounded bg-[image:linear-gradient(#b4e9c7,#8fdcaa)] shadow-[0_0_14px_rgba(143,220,170,.7)] sm:left-[27px]" style={{ scaleY: line }} />
         <div className="flex flex-col gap-6">
           {steps.map((s, i) => (
             <Reveal key={s.title} delay={0.05}>

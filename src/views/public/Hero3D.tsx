@@ -17,9 +17,9 @@ function scrollProgress() {
   return clamp(window.scrollY / Math.max(1, top), 0, 1.6)
 }
 
-const C_VIOLET = new THREE.Color('#1c6b52')
-const C_CYAN = new THREE.Color('#2a8a6a')
-const C_INDIGO = new THREE.Color('#145442')
+const C_VIOLET = new THREE.Color('#3c5a48')
+const C_CYAN = new THREE.Color('#5d7d68')
+const C_INDIGO = new THREE.Color('#2a3f33')
 
 function Blob({ lite }: { lite: boolean }) {
   const mesh = useRef<THREE.Mesh>(null)
@@ -98,7 +98,7 @@ function Blob({ lite }: { lite: boolean }) {
           <icosahedronGeometry args={[1, 48]} />
           <MeshDistortMaterial
             ref={mat as never}
-            color="#1c6b52"
+            color="#3c5a48"
             metalness={1}
             roughness={0.1}
             clearcoat={1}
@@ -114,7 +114,7 @@ function Blob({ lite }: { lite: boolean }) {
         <bufferGeometry>
           <bufferAttribute attach="attributes-position" args={[positions, 3]} />
         </bufferGeometry>
-        <pointsMaterial ref={ptsMat} map={sprite} alphaTest={0.01} size={lite ? 0.06 : 0.045} sizeAttenuation transparent depthWrite={false} color="#6ee7b7" opacity={0.1} blending={THREE.AdditiveBlending} />
+        <pointsMaterial ref={ptsMat} map={sprite} alphaTest={0.01} size={lite ? 0.06 : 0.045} sizeAttenuation transparent depthWrite={false} color="#c6f0d4" opacity={0.1} blending={THREE.AdditiveBlending} />
       </points>
     </group>
   )
@@ -126,12 +126,12 @@ export default function Hero3D({ lite = false }: { lite?: boolean }) {
       <ambientLight intensity={0.25} />
       {!lite && (
         <Environment resolution={256} frames={1}>
-          <Lightformer form="rect" intensity={1.6} color="#0b3b2c" position={[0, 0, 7]} scale={[14, 14, 1]} />
-          <Lightformer form="rect" intensity={2.4} color="#a7f3d0" position={[6, 0, 0]} rotation-y={-Math.PI / 2} scale={[12, 7, 1]} />
-          <Lightformer form="rect" intensity={1.6} color="#34d399" position={[-6, 1, 0]} rotation-y={Math.PI / 2} scale={[12, 7, 1]} />
+          <Lightformer form="rect" intensity={1.6} color="#1d2a22" position={[0, 0, 7]} scale={[14, 14, 1]} />
+          <Lightformer form="rect" intensity={2.4} color="#d6efdd" position={[6, 0, 0]} rotation-y={-Math.PI / 2} scale={[12, 7, 1]} />
+          <Lightformer form="rect" intensity={1.6} color="#8fdcaa" position={[-6, 1, 0]} rotation-y={Math.PI / 2} scale={[12, 7, 1]} />
           <Lightformer form="rect" intensity={2.6} color="#ffffff" position={[0, 6, 0]} rotation-x={Math.PI / 2} scale={[14, 4, 1]} />
-          <Lightformer form="rect" intensity={1.2} color="#065f46" position={[0, -6, 0]} rotation-x={-Math.PI / 2} scale={[14, 6, 1]} />
-          <Lightformer form="rect" intensity={1.2} color="#0f766e" position={[0, 0, -7]} scale={[14, 14, 1]} />
+          <Lightformer form="rect" intensity={1.2} color="#2a3a2f" position={[0, -6, 0]} rotation-x={-Math.PI / 2} scale={[14, 6, 1]} />
+          <Lightformer form="rect" intensity={1.2} color="#3b4a36" position={[0, 0, -7]} scale={[14, 14, 1]} />
         </Environment>
       )}
       <Blob lite={lite} />

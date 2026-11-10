@@ -91,7 +91,7 @@ export function MonthlyClose({ goto }: { goto: (s: PSec) => void }) {
 
       {phase === 'idle' && (
         <Glass className="grad-border flex flex-col items-center gap-5 p-10 text-center">
-          <div className="grid size-16 place-items-center rounded-2xl bg-[image:var(--accent-grad)] shadow-[0_0_40px_-6px_rgba(16,185,129,.9)]">
+          <div className="grid size-16 place-items-center rounded-2xl bg-[image:var(--accent-grad)] on-mint shadow-[0_0_40px_-6px_rgba(143,220,170,.9)]">
             <FileSpreadsheet className="size-7" />
           </div>
           <div>
@@ -158,7 +158,7 @@ export function MonthlyClose({ goto }: { goto: (s: PSec) => void }) {
                       <motion.tr
                         key={r.key}
                         className={cn('relative border-b border-white/5 last:border-0', r.status === 'excluida' && 'opacity-40')}
-                        animate={isErr ? { backgroundColor: ['rgba(248,113,113,0.35)', 'rgba(248,113,113,0.08)'] } : sweeping ? { backgroundColor: 'rgba(52,211,153,0.12)' } : { backgroundColor: 'rgba(0,0,0,0)' }}
+                        animate={isErr ? { backgroundColor: ['rgba(248,113,113,0.35)', 'rgba(248,113,113,0.08)'] } : sweeping ? { backgroundColor: 'rgba(143,220,170,0.12)' } : { backgroundColor: 'rgba(0,0,0,0)' }}
                         transition={{ duration: isErr ? 0.9 : 0.15 }}
                       >
                         <td className="px-5 py-2.5 font-semibold">{r.clientName}</td>

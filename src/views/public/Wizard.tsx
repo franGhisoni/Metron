@@ -71,7 +71,7 @@ export function Wizard({ onClose }: { onClose: () => void }) {
           ))}
         </div>
         <div className="mb-8 h-1.5 overflow-hidden rounded-full bg-white/8">
-          <motion.div className="h-full rounded-full bg-[image:var(--accent-grad)] shadow-[0_0_16px_rgba(52,211,153,.7)]" animate={{ width: `${((step + 1) / STEPS.length) * 100}%` }} transition={{ type: 'spring', stiffness: 140, damping: 22 }} />
+          <motion.div className="h-full rounded-full bg-[image:var(--accent-grad)] on-mint shadow-[0_0_16px_rgba(143,220,170,.7)]" animate={{ width: `${((step + 1) / STEPS.length) * 100}%` }} transition={{ type: 'spring', stiffness: 140, damping: 22 }} />
         </div>
 
         <div className="relative">
@@ -276,7 +276,7 @@ function CodeInput({ value, onChange }: { value: string; onChange: (v: string) =
           <motion.div
             key={i}
             animate={{ scale: value[i] ? [1, 1.08, 1] : 1 }}
-            className={cn('num grid h-14 place-items-center rounded-xl border bg-ink-900/70 font-display text-2xl font-semibold', value.length === i ? 'border-mint/70 shadow-[0_0_0_3px_rgba(52,211,153,.15)]' : 'border-white/10')}
+            className={cn('num grid h-14 place-items-center rounded-xl border bg-ink-900/70 font-display text-2xl font-semibold', value.length === i ? 'border-mint/70 shadow-[0_0_0_3px_rgba(143,220,170,.15)]' : 'border-white/10')}
           >
             {value[i] ?? ''}
           </motion.div>
@@ -289,15 +289,15 @@ function CodeInput({ value, onChange }: { value: string; onChange: (v: string) =
 function Seal() {
   return (
     <div className="relative grid size-32 place-items-center">
-      <motion.div className="absolute inset-0 rounded-full bg-[image:var(--accent-grad)] opacity-30 blur-2xl" initial={{ scale: 0.4 }} animate={{ scale: [0.4, 1.3, 1] }} transition={{ duration: 0.9 }} />
+      <motion.div className="absolute inset-0 rounded-full bg-[image:var(--accent-grad)] on-mint opacity-30 blur-2xl" initial={{ scale: 0.4 }} animate={{ scale: [0.4, 1.3, 1] }} transition={{ duration: 0.9 }} />
       <motion.div className="absolute inset-0 rounded-full border-2 border-dashed border-mint/50" initial={{ rotate: -90, scale: 1.6, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ delay: 0.45, type: 'spring', stiffness: 180, damping: 14 }} />
       <svg viewBox="0 0 52 52" className="relative size-20">
         <motion.circle cx="26" cy="26" r="24" fill="none" stroke="url(#sg)" strokeWidth="2.5" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.5 }} />
         <motion.path d="M15 27 l7 7 l15 -16" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.4, duration: 0.4, ease: 'easeOut' }} />
         <defs>
           <linearGradient id="sg" x1="0" x2="1">
-            <stop offset="0" stopColor="#6ee7b7" />
-            <stop offset="1" stopColor="#34d399" />
+            <stop offset="0" stopColor="#b4e9c7" />
+            <stop offset="1" stopColor="#8fdcaa" />
           </linearGradient>
         </defs>
       </svg>

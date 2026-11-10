@@ -43,9 +43,9 @@ export function RoleSwitcher() {
           <button
             key={r.value}
             onClick={() => setRole(r.value)}
-            className={cn('relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors', role === r.value ? 'text-white' : 'text-mist hover:text-white')}
+            className={cn('relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors', role === r.value ? 'on-mint' : 'text-mist hover:text-white')}
           >
-            {role === r.value && <motion.span layoutId="role-pill" className="absolute inset-0 rounded-lg bg-[image:var(--accent-grad)]" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
+            {role === r.value && <motion.span layoutId="role-pill" className="absolute inset-0 rounded-lg bg-[image:var(--accent-grad)] on-mint" transition={{ type: 'spring', stiffness: 420, damping: 34 }} />}
             <span className="relative">{r.label}</span>
           </button>
         ))}

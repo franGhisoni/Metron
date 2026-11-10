@@ -3,31 +3,36 @@
 /* Identidad: noche verde profunda, un solo acento esmeralda sobrio.
    Lo llamativo es el vidrio líquido (refracción en WebGL detrás de cada tarjeta), no el color.
    Números siempre en alto contraste; rojo solo para alertas. */
+/* Identidad (rediseño): vidrio ahumado sobre un ambiente verde oliva desenfocado.
+   Un solo acento menta pálido (ítem activo, botón principal, barras); gris cálido para lo secundario.
+   El vidrio líquido (refracción en WebGL) se mantiene detrás de cada tarjeta y del marco de la app.
+   Números en alto contraste; rojo solo para alertas. */
 @theme {
-  --color-ink-950: #030b08;
-  --color-ink-900: #06130e;
-  --color-ink-850: #0a1b15;
-  --color-ink-800: #0f251d;
-  --color-ink-700: #1a362b;
-  --color-fog: #c9d8d1;
-  --color-mist: #87a298;
-  --color-brand: #10b981;
-  --color-brand-soft: #6ee7b7;
-  --color-mint: #34d399;
-  --color-mint-soft: #a7f3d0;
-  --color-sage: #7c9a8e;
-  --color-good: #34d399;
-  --color-warn: #fbbf24;
-  --color-alert: #f87171;
-  --font-display: "Inter Tight", "Segoe UI", system-ui, sans-serif;
-  --font-sans: "Inter Tight", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --color-ink-950: #070b09;
+  --color-ink-900: #0c120f;
+  --color-ink-850: #111915;
+  --color-ink-800: #17211b;
+  --color-ink-700: #243128;
+  --color-fog: #c7d1cb;
+  --color-mist: #8e9a93;
+  --color-brand: #5fc48c;
+  --color-brand-soft: #b4e9c7;
+  --color-mint: #8fdcaa;
+  --color-mint-soft: #c6f0d4;
+  --color-sage: #7f8a84;
+  --color-good: #8fdcaa;
+  --color-warn: #e9c46a;
+  --color-alert: #f08a80;
+  --font-display: "Geist", "Inter Tight", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Geist", "Inter Tight", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, Menlo, monospace;
 }
 
 :root {
   color-scheme: dark;
-  /* se mantiene el nombre por compatibilidad: ahora es un verde casi plano */
-  --accent-grad: linear-gradient(180deg, #34d399 0%, #10b981 100%);
+  /* menta pálido sólido: se usa en logo, píldoras activas y barras de progreso */
+  --accent-grad: linear-gradient(180deg, #c9f2d7 0%, #a6e3bc 100%);
+  --accent-ink: #0b1a12;
 }
 
 html,
@@ -48,9 +53,9 @@ h2,
 h3,
 h4 {
   font-family: var(--font-display);
-  font-weight: 600;
+  font-weight: 500;
   text-wrap: balance;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
 }
 
 .num {
@@ -60,7 +65,12 @@ h4 {
 
 /* antes era un degradé; ahora un verde claro sólido */
 .text-grad {
-  color: #6ee7b7;
+  color: #b4e9c7;
+}
+
+/* texto oscuro sobre el menta */
+.on-mint {
+  color: var(--accent-ink) !important;
 }
 
 /* ---------- Fondo de respaldo (si no hay WebGL) ---------- */
@@ -71,9 +81,10 @@ h4 {
   pointer-events: none;
   overflow: hidden;
   background:
-    radial-gradient(60vw 50vh at 15% 0%, rgba(16, 185, 129, 0.16), transparent 70%),
-    radial-gradient(50vw 50vh at 100% 60%, rgba(15, 118, 110, 0.14), transparent 70%),
-    linear-gradient(180deg, #04100c, #030b08);
+    radial-gradient(50vw 60vh at 12% 20%, rgba(120, 160, 120, 0.18), transparent 70%),
+    radial-gradient(40vw 40vh at 60% 10%, rgba(150, 140, 80, 0.10), transparent 70%),
+    radial-gradient(50vw 50vh at 100% 70%, rgba(70, 110, 85, 0.16), transparent 70%),
+    linear-gradient(180deg, #121a15, #080c0a);
 }
 .aurora span {
   display: none;
@@ -93,14 +104,14 @@ h4 {
    El DOM solo aporta un tinte leve para el contraste, el canto iluminado y un brillo que sigue al mouse. */
 .glass {
   position: relative;
-  border-radius: 1.25rem;
+  border-radius: 1.125rem;
   isolation: isolate;
-  background: linear-gradient(165deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.012) 40%, rgba(2, 10, 7, 0.22));
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015) 45%, rgba(4, 8, 6, 0.18));
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.3),
-    0 24px 60px -30px rgba(0, 0, 0, 0.75);
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.075),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 20px 50px -30px rgba(0, 0, 0, 0.7);
 }
 /* sin WebGL: vidrio esmerilado clásico */
 html:not(.gl-on) .glass {
@@ -112,7 +123,7 @@ html:not(.gl-on) .glass {
 .glass-solid {
   backdrop-filter: blur(22px) saturate(130%) !important;
   -webkit-backdrop-filter: blur(22px) saturate(130%) !important;
-  background: rgba(8, 24, 18, 0.88) !important;
+  background: rgba(16, 23, 19, 0.9) !important;
 }
 .glass::before {
   content: "";
@@ -120,7 +131,7 @@ html:not(.gl-on) .glass {
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(380px circle at var(--mx, -500px) var(--my, -500px), rgba(209, 250, 229, 0.09), transparent 65%);
+  background: radial-gradient(380px circle at var(--mx, -500px) var(--my, -500px), rgba(220, 245, 228, 0.07), transparent 65%);
   opacity: var(--glow, 0);
   transition: opacity 0.3s ease;
   z-index: -1;
@@ -132,7 +143,7 @@ html:not(.gl-on) .glass {
   border-radius: inherit;
   pointer-events: none;
   padding: 1px;
-  background: radial-gradient(240px circle at var(--mx, -500px) var(--my, -500px), rgba(209, 250, 229, 0.55), transparent 70%);
+  background: radial-gradient(240px circle at var(--mx, -500px) var(--my, -500px), rgba(220, 245, 228, 0.4), transparent 70%);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -158,7 +169,7 @@ html:not(.gl-on) .glass {
   inset: 0;
   border-radius: inherit;
   padding: 1px;
-  background: conic-gradient(from var(--angle), transparent 0deg, rgba(209, 250, 229, 0.7) 40deg, transparent 90deg, transparent 180deg, rgba(110, 231, 183, 0.35) 230deg, transparent 280deg);
+  background: conic-gradient(from var(--angle), transparent 0deg, rgba(220, 245, 228, 0.45) 40deg, transparent 90deg, transparent 180deg, rgba(180, 233, 199, 0.18) 230deg, transparent 280deg);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -178,19 +189,56 @@ html:not(.gl-on) .glass {
 }
 
 .btn-primary {
-  background: #10b981;
-  color: #02130c !important;
+  background: #b0e7c3;
+  color: #0b1a12 !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.15),
-    0 8px 24px -10px rgba(16, 185, 129, 0.7);
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 8px 24px -12px rgba(176, 231, 195, 0.6);
   transition: background 0.2s ease, transform 0.15s ease, box-shadow 0.3s ease;
 }
 .btn-primary:hover {
-  background: #34d399;
+  background: #c6f0d4;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.4),
-    0 10px 30px -8px rgba(52, 211, 153, 0.6);
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 10px 30px -10px rgba(198, 240, 212, 0.55);
+}
+
+/* ---------- Marco de la app (escritorio) ----------
+   Una ventana de vidrio ahumado que contiene menú, barra superior y contenido.
+   El ahumado y el canto los dibuja WebGL; acá solo el borde y la sombra. */
+.app-frame {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 40px 120px -40px rgba(0, 0, 0, 0.9);
+}
+html:not(.gl-on) .app-frame {
+  background: rgba(10, 15, 12, 0.72);
+  backdrop-filter: blur(30px) saturate(120%);
+  -webkit-backdrop-filter: blur(30px) saturate(120%);
+}
+
+/* tarjeta con tinte cálido (como la tarjeta ocre de la referencia) */
+.tint-warm {
+  background: linear-gradient(170deg, rgba(196, 170, 90, 0.14), rgba(150, 130, 60, 0.05) 55%, rgba(4, 8, 6, 0.15)) !important;
+}
+.tint-alert {
+  background: linear-gradient(170deg, rgba(240, 138, 128, 0.14), rgba(240, 138, 128, 0.04) 55%, rgba(4, 8, 6, 0.15)) !important;
+}
+
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  height: 1.35rem;
+  min-width: 1.6rem;
+  padding: 0 0.35rem;
+  border-radius: 0.45rem;
+  font-size: 10px;
+  font-weight: 600;
+  color: #c7d1cb;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .skeleton {
@@ -215,7 +263,7 @@ html:not(.gl-on) .glass {
 }
 
 :focus-visible {
-  outline: 2px solid #6ee7b7;
+  outline: 2px solid #b4e9c7;
   outline-offset: 2px;
 }
 

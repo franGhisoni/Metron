@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "build:single": "SINGLE=1 vite build"
+    "build:single": "SINGLE=1 vite build",
+    "start": "vite preview --host 0.0.0.0 --port ${PORT:-4173}"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -36,5 +37,8 @@
     "typescript": "~7.0.2",
     "vite": "^8.3.6",
     "vite-plugin-singlefile": "^2.3.4"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

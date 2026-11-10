@@ -30,13 +30,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   glowBorder?: boolean
 }
 const btnBase =
-  'relative inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[background,color,box-shadow,transform,opacity] duration-200 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none select-none whitespace-nowrap'
+  'relative inline-flex items-center justify-center gap-2 rounded-xl font-medium transition-[background,color,box-shadow,transform,opacity] duration-200 active:scale-[0.97] disabled:opacity-40 disabled:pointer-events-none select-none whitespace-nowrap'
 const btnVariants: Record<BtnVariant, string> = {
   primary: 'btn-primary text-white',
-  secondary: 'bg-white/10 text-white hover:bg-white/15 border border-white/10',
+  secondary: 'bg-white/[0.06] text-white hover:bg-white/10 border border-white/[0.09]',
   ghost: 'text-fog hover:text-white hover:bg-white/8',
   danger: 'bg-alert/15 text-alert border border-alert/30 hover:bg-alert/25',
-  outline: 'border border-white/15 text-white hover:border-mint/60 hover:bg-mint/5',
+  outline: 'border border-white/[0.12] text-white hover:border-mint/50 hover:bg-mint/5',
 }
 const btnSizes: Record<BtnSize, string> = {
   sm: 'h-8 px-3 text-xs',
@@ -161,7 +161,7 @@ export function StatusBadge({ status }: { status: RequestStatus }) {
 export function Field({ label, hint, error, children, className }: { label: string; hint?: ReactNode; error?: ReactNode; children: ReactNode; className?: string }) {
   return (
     <label className={cn('flex flex-col gap-1.5', className)}>
-      <span className="text-xs font-semibold uppercase tracking-[0.08em] text-mist">{label}</span>
+      <span className="text-[12px] font-medium text-fog">{label}</span>
       {children}
       <AnimatePresence initial={false}>
         {error ? (
@@ -176,7 +176,7 @@ export function Field({ label, hint, error, children, className }: { label: stri
   )
 }
 const inputCls =
-  'h-11 w-full rounded-xl border border-white/10 bg-ink-950/60 px-3.5 text-sm text-white placeholder:text-mist/60 outline-none transition focus:border-mint/60 focus:bg-ink-900 focus:ring-2 focus:ring-mint/20'
+  'h-11 w-full rounded-xl border border-white/10 bg-ink-950/60 px-3.5 text-sm text-white placeholder:text-mist/60 outline-none transition focus:border-mint/50 focus:bg-ink-900 focus:ring-2 focus:ring-mint/15'
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
   return <input ref={ref} className={cn(inputCls, className)} {...p} />
 })
@@ -346,7 +346,7 @@ export function Progress({ value, className, tone = 'grad' }: { value: number; c
   return (
     <div className={cn('h-2 w-full overflow-hidden rounded-full bg-white/8', className)}>
       <motion.div
-        className={cn('h-full rounded-full', tone === 'grad' && 'bg-[image:var(--accent-grad)]', tone === 'alert' && 'bg-alert', tone === 'good' && 'bg-good')}
+        className={cn('h-full rounded-full', tone === 'grad' && 'bg-[image:var(--accent-grad)] on-mint', tone === 'alert' && 'bg-alert', tone === 'good' && 'bg-good')}
         style={{ originX: 0 }}
         initial={{ scaleX: reduce ? value / 100 : 0 }}
         whileInView={{ scaleX: Math.min(1, value / 100) }}
@@ -382,8 +382,8 @@ export function Avatar({ name, size = 40, className }: { name: string; size?: nu
     .join('')
   return (
     <div
-      className={cn('grid shrink-0 place-items-center rounded-full font-display font-semibold text-white', className)}
-      style={{ width: size, height: size, fontSize: size * 0.36, background: 'linear-gradient(135deg, rgba(16,185,129,.9), rgba(52,211,153,.75))', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.25)' }}
+      className={cn('grid shrink-0 place-items-center rounded-full font-display font-semibold text-[#0b1a12]', className)}
+      style={{ width: size, height: size, fontSize: size * 0.36, background: 'linear-gradient(160deg, #e3ece6, #b9dcc6)', boxShadow: 'inset 0 0 0 2px rgba(255,255,255,.35)' }}
     >
       {ini}
     </div>
@@ -392,11 +392,11 @@ export function Avatar({ name, size = 40, className }: { name: string; size?: nu
 
 export function SectionHead({ eyebrow, title, desc, right }: { eyebrow?: string; title: string; desc?: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div>
-        {eyebrow && <div className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-mint-soft">{eyebrow}</div>}
-        <h2 className="text-2xl font-semibold sm:text-3xl">{title}</h2>
-        {desc && <p className="mt-1 max-w-2xl text-sm text-mist">{desc}</p>}
+        {eyebrow && <div className="mb-1.5 text-[13px] text-mist">{eyebrow}</div>}
+        <h2 className="text-[clamp(1.9rem,3.2vw,2.6rem)] font-medium leading-[1.05] tracking-[-0.035em]">{title}</h2>
+        {desc && <p className="mt-2 max-w-2xl text-[14px] text-mist">{desc}</p>}
       </div>
       {right}
     </div>
@@ -411,15 +411,111 @@ export function Shake({ trigger, children }: { trigger: number; children: ReactN
   )
 }
 
-export function Segmented<T extends string>({ value, onChange, options, layoutId, className }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode }[]; layoutId: string; className?: string }) {
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  layoutId,
+  className,
+  variant = 'pill',
+}: {
+  value: T
+  onChange: (v: T) => void
+  options: { value: T; label: ReactNode }[]
+  layoutId: string
+  className?: string
+  /** pill: píldora menta sobre un riel; tabs: pestañas con subrayado */
+  variant?: 'pill' | 'tabs'
+}) {
+  if (variant === 'tabs')
+    return (
+      <div className={cn('scroll-thin flex gap-1 overflow-x-auto border-b border-white/[0.08]', className)}>
+        {options.map((o) => (
+          <button key={o.value} onClick={() => onChange(o.value)} className={cn('relative shrink-0 px-3 pb-3 pt-1 text-[13px] font-medium transition-colors', value === o.value ? 'text-white' : 'text-mist hover:text-fog')}>
+            {o.label}
+            {value === o.value && <motion.span layoutId={layoutId} className="absolute inset-x-0 -bottom-px h-[2px] rounded-full bg-mint" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+          </button>
+        ))}
+      </div>
+    )
   return (
-    <div className={cn('inline-flex rounded-xl border border-white/10 bg-ink-900/60 p-1', className)}>
+    <div className={cn('inline-flex rounded-[12px] border border-white/[0.08] bg-white/[0.03] p-1', className)}>
       {options.map((o) => (
-        <button key={o.value} onClick={() => onChange(o.value)} className={cn('relative rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors', value === o.value ? 'text-white' : 'text-mist hover:text-white')}>
-          {value === o.value && <motion.span layoutId={layoutId} className="absolute inset-0 rounded-lg bg-white/12" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+        <button key={o.value} onClick={() => onChange(o.value)} className={cn('relative rounded-[9px] px-3 py-1.5 text-xs font-medium transition-colors', value === o.value ? 'on-mint' : 'text-fog hover:text-white')}>
+          {value === o.value && <motion.span layoutId={layoutId} className="absolute inset-0 rounded-[9px] bg-[image:var(--accent-grad)] on-mint shadow-[inset_0_1px_0_rgba(255,255,255,.5)]" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
           <span className="relative">{o.label}</span>
         </button>
       ))}
     </div>
+  )
+}
+
+/* ---------------- Sparkline (mini gráfico de tendencia) ---------------- */
+export function Sparkline({ data, className, width = 92, height = 34, tone = 'mint' }: { data: number[]; className?: string; width?: number; height?: number; tone?: 'mint' | 'warm' | 'alert' }) {
+  const id = useId().replace(/:/g, '')
+  const reduce = useReducedMotion()
+  if (data.length < 2) return null
+  const min = Math.min(...data)
+  const max = Math.max(...data)
+  const span = max - min || 1
+  const pts = data.map((v, i) => [(i / (data.length - 1)) * width, height - 3 - ((v - min) / span) * (height - 8)] as const)
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ')
+  const area = `${line} L${width},${height} L0,${height} Z`
+  const color = tone === 'warm' ? '#e3cf8f' : tone === 'alert' ? '#f08a80' : '#8fdcaa'
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className={cn('overflow-visible', className)} aria-hidden>
+      <defs>
+        <linearGradient id={`sp-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity={0.28} />
+          <stop offset="100%" stopColor={color} stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <path d={area} fill={`url(#sp-${id})`} />
+      <motion.path d={line} fill="none" stroke={color} strokeWidth={1.4} strokeLinejoin="round" strokeLinecap="round" initial={{ pathLength: reduce ? 1 : 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.2 }} />
+    </svg>
+  )
+}
+
+/* ---------------- Tarjeta KPI: ícono + etiqueta, número grande, bajada y sparkline ---------------- */
+export function KpiCard({
+  icon: Icon,
+  label,
+  children,
+  sub,
+  spark,
+  tone = 'default',
+  className,
+  footer,
+  onClick,
+}: {
+  icon: typeof Info
+  label: string
+  children: ReactNode
+  sub?: ReactNode
+  spark?: number[]
+  tone?: 'default' | 'warm' | 'alert' | 'accent'
+  className?: string
+  footer?: ReactNode
+  onClick?: () => void
+}) {
+  const body = (
+    <Glass className={cn('flex h-full flex-col gap-3 p-5', tone === 'warm' && 'tint-warm', tone === 'alert' && 'tint-alert', tone === 'accent' && 'grad-border', onClick && 'transition-transform hover:-translate-y-0.5', className)}>
+      <div className="flex items-center gap-2 text-[13px] text-fog">
+        <Icon className={cn('size-[15px]', tone === 'alert' ? 'text-alert' : tone === 'warm' ? 'text-[#e3cf8f]' : 'text-mist')} strokeWidth={1.7} />
+        <span className="truncate">{label}</span>
+      </div>
+      <div className="font-display text-[clamp(1.45rem,1.9vw,1.85rem)] font-medium leading-none tracking-[-0.02em]">{children}</div>
+      <div className="mt-auto flex items-end justify-between gap-3">
+        {sub && <div className="min-w-0 text-[12px] leading-snug text-mist">{sub}</div>}
+        {spark && <Sparkline data={spark} tone={tone === 'warm' ? 'warm' : tone === 'alert' ? 'alert' : 'mint'} className="ml-auto shrink-0" />}
+      </div>
+      {footer}
+    </Glass>
+  )
+  if (!onClick) return body
+  return (
+    <button onClick={onClick} className="block h-full w-full text-left">
+      {body}
+    </button>
   )
 }

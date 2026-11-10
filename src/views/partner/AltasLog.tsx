@@ -121,7 +121,7 @@ export function Bitacora() {
       <Glass className="p-2 sm:p-3">
         <AnimatePresence initial={false}>
           {data.log.map((l) => (
-            <motion.div key={l.id} layout initial={{ opacity: 0, backgroundColor: 'rgba(52,211,153,0.12)' }} animate={{ opacity: 1, backgroundColor: 'rgba(0,0,0,0)' }} transition={{ duration: 1 }} className="flex gap-3 rounded-xl px-3 py-3">
+            <motion.div key={l.id} layout initial={{ opacity: 0, backgroundColor: 'rgba(143,220,170,0.12)' }} animate={{ opacity: 1, backgroundColor: 'rgba(0,0,0,0)' }} transition={{ duration: 1 }} className="flex gap-3 rounded-xl px-3 py-3">
               <Avatar name={l.user === 'Sistema' ? 'S Y' : l.user} size={34} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-baseline gap-x-2">

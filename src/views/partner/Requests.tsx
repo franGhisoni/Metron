@@ -54,10 +54,11 @@ export function Requests() {
         desc="Aprobá o rechazá cada pedido. Una vez hecha la transferencia, marcala como realizada con el comprobante: recién ahí impacta en el saldo del cliente."
       />
       <Segmented
+        variant="tabs"
         layoutId="req-tabs"
         value={tab}
         onChange={setTab}
-        className="mb-4"
+        className="mb-5"
         options={[
           { value: 'pendiente', label: `Pendientes (${count('pendiente')})` },
           { value: 'aprobada', label: `Por realizar (${count('aprobada')})` },
