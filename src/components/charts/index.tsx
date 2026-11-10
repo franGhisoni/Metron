@@ -2,7 +2,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Responsive
 import { useReducedMotion } from 'motion/react'
 import { money, moneyShort, pct } from '@/lib/utils'
 
-const AXIS = { stroke: '#6b7686', fontSize: 11, fontFamily: 'IBM Plex Mono' }
+const AXIS = { stroke: '#6b7686', fontSize: 11, fontFamily: 'Geist' }
 
 function GlassTip({ active, payload, label, fmt }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string; fmt: (v: number) => string }) {
   if (!active || !payload?.length) return null

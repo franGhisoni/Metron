@@ -1,22 +1,28 @@
 import { AnimatePresence, motion, useReducedMotion, useScroll, useSpring } from 'motion/react'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Lenis from 'lenis'
-import { ArrowRight, CalendarCheck2, ChevronDown, FileSignature, LineChart, Lock, Mail, MapPin, Phone, Repeat2, ShieldCheck, Sparkles, Wallet } from 'lucide-react'
+import { ArrowRight, CalendarCheck2, ChevronDown, FileSignature, LineChart, Lock, Mail, MapPin, Phone, Repeat2, ShieldCheck, Wallet } from 'lucide-react'
 import { BRAND } from '@/config'
 import { useDemo } from '@/store/store'
 import { aumAt } from '@/lib/ledger'
 import { AnimatedNumber, Avatar, Button, Field, Glass, Input, Tilt, useToast } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { Wizard } from './Wizard'
-
-const Hero3D = lazy(() => import('./Hero3D'))
+import { HeroVisual } from './HeroVisual'
+import { introDelay } from '@/components/shell/Curtain'
 
 const ease = [0.16, 1, 0.3, 1] as const
 
 function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
   const reduce = useReducedMotion()
   return (
-    <motion.div className={className} initial={{ opacity: 0, y: reduce ? 0 : 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: '-60px' }} transition={{ duration: 0.6, ease, delay }}>
+    <motion.div
+      className={className}
+      initial={{ opacity: 0, y: reduce ? 0 : 44, filter: reduce ? 'none' : 'blur(8px)' }}
+      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      viewport={{ once: true, margin: '-80px' }}
+      transition={{ duration: 1, ease, delay }}
+    >
       {children}
     </motion.div>
   )
@@ -39,38 +45,20 @@ function useLenis(enabled: boolean) {
   }, [enabled])
 }
 
-function useLiteDevice() {
-  return useMemo(() => {
-    if (typeof window === 'undefined') return true
-    // variante enterprise: siempre la esfera de partículas, sobria
-    return true
-  }, [])
-}
-
 export function PublicSite() {
   const [wizard, setWizard] = useState(false)
   const reduce = useReducedMotion()
-  const lite = useLiteDevice()
   useLenis(!reduce && !wizard)
 
   return (
     <div className="relative">
       {!wizard && (
         <>
-      {/* Escena 3D fija detrás del contenido; con movimiento reducido se usa un orbe estático */}
-      <div className="pointer-events-none fixed inset-0 z-0" aria-hidden>
-        {reduce ? (
-          <div className="absolute right-[8%] top-[18%] size-[38vmin] rounded-full opacity-70 blur-[2px]" style={{ background: 'radial-gradient(circle at 35% 30%, #d1fae5, #10b981 40%, #0f766e 75%, transparent 76%)' }} />
-        ) : (
-          <Suspense fallback={null}>
-            <Hero3D lite={lite} />
-          </Suspense>
-        )}
-      </div>
-
+      <ScrollProgress />
       <Nav onStart={() => setWizard(true)} />
       <main className="relative z-10">
         <Hero onStart={() => setWizard(true)} />
+        <Marquee />
         <Stats />
         <Partners />
         <Offer />
@@ -101,8 +89,22 @@ function Logo() {
   )
 }
 
+function ScrollProgress() {
+  const { scrollYProgress } = useScroll()
+  const x = useSpring(scrollYProgress, { stiffness: 140, damping: 30 })
+  return <motion.div className="fixed left-0 right-0 top-0 z-[60] h-[2px] origin-left bg-[image:var(--accent-grad)]" style={{ scaleX: x }} />
+}
+
 function Nav({ onStart }: { onStart: () => void }) {
   const { setRole } = useDemo()
+  const [scrolled, setScrolled] = useState(false)
+  const [hover, setHover] = useState<string | null>(null)
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 24)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
   const links = [
     ['Quiénes somos', 'quienes-somos'],
     ['Qué ofrecemos', 'que-ofrecemos'],
@@ -110,14 +112,35 @@ function Nav({ onStart }: { onStart: () => void }) {
     ['Preguntas', 'preguntas'],
   ]
   return (
-    <header className="sticky z-40" style={{ top: 'env(safe-area-inset-top, 0px)' }}>
-      <div className={cn(wrap, 'pt-4')}>
-        <div className="flex items-center justify-between rounded-2xl border border-white/8 bg-ink-950/50 px-4 py-2.5 backdrop-blur-xl">
+    <motion.header
+      className="sticky z-40"
+      style={{ top: 'env(safe-area-inset-top, 0px)' }}
+      initial={{ y: -30, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.9, delay: introDelay() + 0.1, ease }}
+    >
+      <div className={cn('mx-auto w-full px-[max(16px,env(safe-area-inset-left,0px))] pt-4 transition-[max-width] duration-700 ease-[cubic-bezier(.16,1,.3,1)] sm:px-6', scrolled ? 'max-w-5xl' : 'max-w-6xl')}>
+        <div
+          className={cn(
+            'flex items-center justify-between rounded-2xl border px-4 py-2.5 backdrop-blur-xl transition-all duration-700 ease-[cubic-bezier(.16,1,.3,1)]',
+            scrolled ? 'border-[#e3e8ee] bg-[#ffffff]/80 shadow-[0_20px_40px_-24px_rgba(10,22,40,.35)]' : 'border-transparent bg-transparent',
+          )}
+        >
           <Logo />
-          <nav className="hidden items-center gap-6 text-sm text-fog lg:flex">
+          <nav className="hidden items-center text-sm text-fog lg:flex" onMouseLeave={() => setHover(null)}>
             {links.map(([l, id]) => (
-              <a key={id} href={`#${id}`} onClick={(e) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }) }} className="transition-colors hover:text-white">
-                {l}
+              <a
+                key={id}
+                href={`#${id}`}
+                onMouseEnter={() => setHover(id)}
+                onClick={(e) => {
+                  e.preventDefault()
+                  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
+                }}
+                className="relative px-3.5 py-1.5 transition-colors hover:text-white"
+              >
+                {hover === id && <motion.span layoutId="nav-hover" className="absolute inset-0 rounded-lg bg-[#0f1b2d]/[0.05]" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />}
+                <span className="relative">{l}</span>
               </a>
             ))}
           </nav>
@@ -131,47 +154,79 @@ function Nav({ onStart }: { onStart: () => void }) {
           </div>
         </div>
       </div>
-    </header>
+    </motion.header>
+  )
+}
+
+/** Línea de titular que sube desde atrás de una máscara. */
+function MaskLine({ children, delay, className }: { children: ReactNode; delay: number; className?: string }) {
+  const reduce = useReducedMotion()
+  return (
+    <span className="block overflow-hidden pb-[0.12em] -mb-[0.12em]">
+      <motion.span className={cn('block', className)} initial={{ y: reduce ? 0 : '105%', rotate: reduce ? 0 : 2 }} animate={{ y: 0, rotate: 0 }} transition={{ duration: 1.1, delay, ease }}>
+        {children}
+      </motion.span>
+    </span>
   )
 }
 
 function Hero({ onStart }: { onStart: () => void }) {
   const { setRole } = useDemo()
-  const reduce = useReducedMotion()
-  const words = 'Tu capital trabaja cada mes. Vos decidís qué hacer con lo que rinde.'.split(' ')
+  const d0 = introDelay()
   return (
-    <section className={cn(wrap, 'flex min-h-[86vh] flex-col justify-center pb-16 pt-14 sm:pt-20')}>
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-6 inline-flex w-fit items-center gap-2 rounded-full border border-white/12 bg-white/5 px-3 py-1.5 text-xs font-semibold text-fog backdrop-blur">
-        <Sparkles className="size-3.5 text-mint" /> Reporte publicado cada día 29
-      </motion.div>
-      <h1 className="max-w-3xl text-[clamp(2.4rem,6.4vw,5.2rem)] font-bold leading-[1.02]">
-        {words.map((w, i) => (
-          <motion.span
-            key={i}
-            className={cn('mr-[0.24em] inline-block', (w.startsWith('Vos') || w.startsWith('rinde')) && 'text-grad')}
-            initial={{ opacity: 0, y: reduce ? 0 : 24, filter: reduce ? 'none' : 'blur(8px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            transition={{ duration: 0.55, ease, delay: 0.15 + i * 0.07 }}
-          >
-            {w}
-          </motion.span>
-        ))}
-      </h1>
-      <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 + words.length * 0.07, duration: 0.5 }} className="mt-6 max-w-xl text-lg text-fog">
-        {BRAND.name} administra tu capital con contratos de 13 a 15 meses. Cada 29 ves tu resultado y elegís si retirás el rendimiento o lo reinvertís.
-      </motion.p>
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 + words.length * 0.07, duration: 0.45 }} className="mt-9 flex flex-wrap gap-3">
-        <Button size="lg" glowBorder onClick={onStart} className="rounded-2xl">
-          Iniciar contrato <ArrowRight className="size-4" />
-        </Button>
-        <Button size="lg" variant="secondary" className="rounded-2xl" onClick={() => setRole('cliente')}>
-          Acceso clientes
-        </Button>
-      </motion.div>
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.8 }} className="mt-16 flex items-center gap-2 text-xs text-mist">
-        <ChevronDown className="size-4 animate-bounce" /> Scrolleá para conocernos
-      </motion.div>
+    <section className={cn(wrap, 'grid min-h-[88vh] items-center gap-16 pb-20 pt-12 sm:pt-16 lg:grid-cols-[1.2fr_1fr] lg:gap-10')}>
+      <div>
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: d0 + 0.1, ease }} className="mb-7 inline-flex w-fit items-center gap-2.5 rounded-full border border-[#e3e8ee] bg-[#ffffff]/70 py-1 pl-1 pr-3 text-xs font-medium text-fog shadow-sm backdrop-blur">
+          <span className="rounded-full bg-[#0a1628] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#6fd3a8]">Nuevo</span>
+          Reporte publicado cada día 29
+        </motion.div>
+        <h1 className="max-w-3xl text-[clamp(2.5rem,3.9vw,3.6rem)] font-semibold leading-[1.04] tracking-[-0.04em] hero-h1">
+          <MaskLine delay={d0 + 0.15}>Tu capital trabaja</MaskLine>
+          <MaskLine delay={d0 + 0.23}>cada mes. Vos decidís</MaskLine>
+          <MaskLine delay={d0 + 0.31}>qué hacer con lo que</MaskLine>
+          <MaskLine delay={d0 + 0.39}>
+            <span className="serif text-grad pr-2 text-[1.18em] leading-none">rinde.</span>
+          </MaskLine>
+        </h1>
+        <motion.p initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: d0 + 0.7, duration: 0.9, ease }} className="mt-7 max-w-xl text-lg leading-relaxed text-fog">
+          {BRAND.name} administra tu capital con contratos de 13 a 15 meses. Cada 29 ves tu resultado y elegís si retirás el rendimiento o lo reinvertís.
+        </motion.p>
+        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: d0 + 0.85, duration: 0.9, ease }} className="mt-10 flex flex-wrap gap-3">
+          <Button size="lg" onClick={onStart} className="group rounded-xl">
+            Iniciar contrato <ArrowRight className="size-4 transition-transform duration-500 group-hover:translate-x-1" />
+          </Button>
+          <Button size="lg" variant="secondary" className="rounded-xl !bg-[#ffffff] shadow-sm hover:!bg-[#f8fafb]" onClick={() => setRole('cliente')}>
+            Acceso clientes
+          </Button>
+        </motion.div>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: d0 + 1.6 }} className="mt-14 flex items-center gap-3 text-xs text-mist">
+          <span className="relative h-9 w-[22px] rounded-full border border-[#cbd3de]">
+            <motion.span className="absolute left-1/2 top-2 h-2 w-[3px] -translate-x-1/2 rounded-full bg-[#0b6b4f]" animate={{ y: [0, 10, 0], opacity: [1, 0.2, 1] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }} />
+          </span>
+          Scrolleá para conocernos
+        </motion.div>
+      </div>
+      <div className="hidden py-10 sm:block">
+        <HeroVisual />
+      </div>
     </section>
+  )
+}
+
+function Marquee() {
+  const items = ['Contratos de 13 a 15 meses', 'Cierre mensual cada 29', 'Retirás o reinvertís el rendimiento', 'Fondo de emergencia', 'Firma online con código', 'Cada movimiento con comprobante', 'Cinco socios a cargo']
+  const row = [...items, ...items]
+  return (
+    <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: 1.2 }} className="fade-x relative z-10 mb-24 overflow-hidden border-y border-[#e3e8ee] bg-[#ffffff]/60 py-5 backdrop-blur">
+      <div className="marquee">
+        {row.map((t, i) => (
+          <span key={i} className="flex shrink-0 items-center gap-10 pr-10 text-sm font-medium text-fog">
+            {t}
+            <span className="size-1.5 rotate-45 bg-[#0b6b4f]/60" />
+          </span>
+        ))}
+      </div>
+    </motion.div>
   )
 }
 
@@ -224,13 +279,13 @@ function Partners() {
     <section id="quienes-somos" className={cn(wrap, 'scroll-mt-24 pb-28')}>
       <Reveal>
         <div className="text-xs font-semibold uppercase tracking-[0.16em] text-mint-soft">Quiénes somos</div>
-        <h2 className="mt-2 max-w-2xl text-4xl font-bold sm:text-5xl">Cinco socios. Una sola forma de cuidar tu capital.</h2>
+        <h2 className="mt-2 max-w-2xl text-4xl font-bold sm:text-5xl">Cinco socios. Una sola forma de <span className="serif text-[1.1em] text-[#0b6b4f]">cuidar</span> tu capital.</h2>
       </Reveal>
       <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         {data.partners.map((p, i) => (
           <Reveal key={p.id} delay={i * 0.07}>
             <Tilt className="h-full">
-              <Glass className="flex h-full flex-col gap-4 p-5">
+              <Glass className="lift flex h-full flex-col gap-4 p-5">
                 <Avatar name={p.name} size={52} />
                 <div>
                   <div className="font-display text-lg font-semibold leading-tight">{p.name}</div>
@@ -256,15 +311,15 @@ function Offer() {
     <section id="que-ofrecemos" className={cn(wrap, 'scroll-mt-24 pb-28')}>
       <Reveal>
         <div className="text-xs font-semibold uppercase tracking-[0.16em] text-mint-soft">Qué ofrecemos</div>
-        <h2 className="mt-2 max-w-2xl text-4xl font-bold sm:text-5xl">Simple de entender. Transparente cada mes.</h2>
+        <h2 className="mt-2 max-w-2xl text-4xl font-bold sm:text-5xl">Simple de entender. <span className="serif text-[1.1em] text-[#0b6b4f]">Transparente</span> cada mes.</h2>
       </Reveal>
       <div className="mt-10 grid gap-4 md:grid-cols-3">
         {items.map((it, i) => (
           <Reveal key={it.title} delay={i * 0.1}>
-            <Tilt className="h-full">
-              <Glass className="flex h-full flex-col gap-5 p-7">
-                <div className="grid size-12 place-items-center rounded-2xl border border-white/10 bg-white/5">
-                  <it.icon className="size-5 text-mint" strokeWidth={1.6} />
+            <Tilt className="group h-full">
+              <Glass className="lift flex h-full flex-col gap-5 p-7">
+                <div className="grid size-12 place-items-center rounded-2xl bg-[#0a1628] text-[#6fd3a8] shadow-[0_10px_24px_-10px_rgba(10,22,40,.6)] transition-transform duration-700 ease-[cubic-bezier(.16,1,.3,1)] group-hover:rotate-[-6deg] group-hover:scale-110">
+                  <it.icon className="size-5" strokeWidth={1.6} />
                 </div>
                 <h3 className="text-2xl font-semibold">{it.title}</h3>
                 <p className="text-fog">{it.text}</p>
@@ -291,7 +346,7 @@ function HowItWorks() {
     <section id="como-funciona" className={cn(wrap, 'scroll-mt-24 pb-28')}>
       <Reveal>
         <div className="text-xs font-semibold uppercase tracking-[0.16em] text-mint-soft">Cómo funciona</div>
-        <h2 className="mt-2 max-w-2xl text-4xl font-bold sm:text-5xl">Cuatro pasos, sin letra chica.</h2>
+        <h2 className="mt-2 max-w-2xl text-4xl font-bold sm:text-5xl">Cuatro pasos, <span className="serif text-[1.1em] text-[#0b6b4f]">sin letra chica.</span></h2>
       </Reveal>
       <div ref={ref} className="relative mt-12 pl-12 sm:pl-16">
         <div className="absolute bottom-2 left-[19px] top-2 w-[2px] rounded bg-white/8 sm:left-[27px]" />
@@ -333,7 +388,7 @@ function History() {
         <div>
           <Reveal>
             <div className="text-xs font-semibold uppercase tracking-[0.16em] text-mint-soft">Historia</div>
-            <h2 className="mt-2 text-4xl font-bold sm:text-5xl">Crecimos de a un cliente.</h2>
+            <h2 className="mt-2 text-4xl font-bold sm:text-5xl">Crecimos de a <span className="serif text-[1.1em] text-[#0b6b4f]">un cliente.</span></h2>
           </Reveal>
           <ol className="mt-8 flex flex-col">
             {items.map(([y, t], i) => (

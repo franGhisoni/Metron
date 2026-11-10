@@ -357,7 +357,7 @@ export function Progress({ value, className, tone = 'grad' }: { value: number; c
   )
 }
 
-export function Stagger({ children, className, delay = 0.06 }: { children: ReactNode; className?: string; delay?: number }) {
+export function Stagger({ children, className, delay = 0.07 }: { children: ReactNode; className?: string; delay?: number }) {
   return (
     <motion.div className={className} initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: delay } } }}>
       {children}
@@ -365,8 +365,8 @@ export function Stagger({ children, className, delay = 0.06 }: { children: React
   )
 }
 export const itemV = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] as const } },
+  hidden: { opacity: 0, y: 22, scale: 0.985, filter: 'blur(6px)' },
+  show: { opacity: 1, y: 0, scale: 1, filter: 'blur(0px)', transition: { duration: 0.75, ease: [0.16, 1, 0.3, 1] as const } },
 }
 export const Item = ({ children, className }: { children: ReactNode; className?: string }) => (
   <motion.div variants={itemV} className={className}>

@@ -44,25 +44,62 @@ function Login() {
   const [email, setEmail] = useState(client.email)
   const [pass, setPass] = useState('demo2026')
   const [loading, setLoading] = useState(false)
+  const ease = [0.16, 1, 0.3, 1] as const
   return (
-    <div className="grid min-h-screen place-items-center px-4 py-16">
-      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="w-full max-w-md">
-        <Glass className="grad-border p-7 sm:p-9">
-          <div className="mb-8 flex items-center gap-2.5">
-            <div className="grid size-10 place-items-center rounded-xl bg-[image:var(--accent-grad)] on-dark text-white font-display text-sm font-bold">{BRAND.short}</div>
+    <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
+      <motion.aside
+        initial={{ clipPath: 'inset(0 100% 0 0)' }}
+        animate={{ clipPath: 'inset(0 0% 0 0)' }}
+        transition={{ duration: 1.1, ease: [0.76, 0, 0.24, 1] }}
+        className="on-dark relative hidden overflow-hidden bg-[#0a1628] p-12 lg:flex lg:flex-col lg:justify-between"
+      >
+        <div className="sidebar-glow" />
+        <svg className="absolute inset-x-0 bottom-0 h-[55%] w-full" viewBox="0 0 600 300" preserveAspectRatio="none" aria-hidden>
+          {[0, 1, 2].map((k) => (
+            <motion.path
+              key={k}
+              d={`M0 ${250 - k * 40} C 120 ${230 - k * 40}, 180 ${170 - k * 30}, 300 ${180 - k * 45} S 480 ${90 - k * 30}, 600 ${60 - k * 20}`}
+              fill="none"
+              stroke="#6fd3a8"
+              strokeOpacity={0.5 - k * 0.14}
+              strokeWidth={1.5}
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 2.2, delay: 0.6 + k * 0.25, ease: [0.65, 0, 0.35, 1] }}
+            />
+          ))}
+        </svg>
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6, duration: 0.9, ease }} className="relative flex items-center gap-2.5">
+          <div className="grid size-10 place-items-center rounded-xl bg-[image:var(--accent-grad)] font-display text-sm font-bold">{BRAND.short}</div>
+          <div className="font-display text-lg font-semibold">{BRAND.name}</div>
+        </motion.div>
+        <div className="relative max-w-lg">
+          <motion.p initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8, duration: 1, ease }} className="font-display text-4xl font-semibold leading-tight tracking-tight">
+            Todo tu contrato, <span className="serif text-[1.1em] text-[#6fd3a8]">claro</span> y al día.
+          </motion.p>
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.1, duration: 1 }} className="mt-4 text-fog">
+            Rendimiento de cada cierre, movimientos con comprobante y solicitudes en un solo lugar.
+          </motion.p>
+        </div>
+      </motion.aside>
+      <div className="grid place-items-center px-4 py-16">
+        <motion.div initial={{ opacity: 0, y: 24, filter: 'blur(8px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }} transition={{ duration: 0.9, delay: 0.3, ease }} className="w-full max-w-md">
+          <div className="mb-8 flex items-center gap-2.5 lg:hidden">
+            <div className="on-dark grid size-10 place-items-center rounded-xl bg-[image:var(--accent-grad)] font-display text-sm font-bold">{BRAND.short}</div>
             <div className="leading-tight">
               <div className="font-display font-semibold">{BRAND.name}</div>
               <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-mist">Portal de clientes</div>
             </div>
           </div>
-          <h1 className="text-3xl font-bold">Ingresá a tu cuenta</h1>
-          <p className="mt-1 text-sm text-mist">En esta demo cualquier dato entra.</p>
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-mint-soft">Portal de clientes</div>
+          <h1 className="mt-2 text-4xl font-semibold tracking-tight">Ingresá a tu cuenta</h1>
+          <p className="mt-2 text-sm text-mist">En esta demo cualquier dato entra.</p>
           <form
-            className="mt-7 flex flex-col gap-4"
+            className="mt-8 flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault()
               setLoading(true)
-              setTimeout(() => setClientLoggedIn(true), 500)
+              setTimeout(() => setClientLoggedIn(true), 900)
             }}
           >
             <Field label="Correo">
@@ -72,14 +109,20 @@ function Login() {
               <Input id="login-pass" type="password" value={pass} onChange={(e) => setPass(e.target.value)} />
             </Field>
             <Button type="submit" size="lg" className="mt-2" disabled={loading}>
-              {loading ? 'Ingresando' : 'Ingresar'}
+              {loading ? (
+                <span className="flex items-center gap-2">
+                  <motion.span className="size-4 rounded-full border-2 border-white/30 border-t-white" animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }} /> Verificando
+                </span>
+              ) : (
+                'Ingresar'
+              )}
             </Button>
             <button type="button" onClick={() => setRole('visitante')} className="text-sm text-mist hover:text-white">
               Volver al sitio
             </button>
           </form>
-        </Glass>
-      </motion.div>
+        </motion.div>
+      </div>
     </div>
   )
 }
