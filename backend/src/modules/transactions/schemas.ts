@@ -96,6 +96,7 @@ export type UpdateTransactionBody = z.infer<typeof UpdateTransactionBody>;
 export const TxIdParam = z.object({ id: z.string().min(1) });
 
 export const ListTransactionsQuery = z.object({
+  search: z.string().trim().max(120).optional(),
   from: z.string().datetime().optional(),
   to: z.string().datetime().optional(),
   accountId: z.string().optional(),

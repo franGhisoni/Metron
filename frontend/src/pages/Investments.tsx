@@ -247,7 +247,7 @@ export default function InvestmentsPage() {
           <Field label="Fecha compra" error={errors.purchaseDate?.message}>
             <input type="date" {...register("purchaseDate")} className={inputCls} />
           </Field>
-          <Field label="TC compra" error={errors.exchangeRateAtPurchase?.message}>
+          <Field label="Tipo de cambio de compra (ARS por USD)" error={errors.exchangeRateAtPurchase?.message}>
             <input {...register("exchangeRateAtPurchase")} className={inputCls} placeholder="auto blue" />
           </Field>
           <Field label={`Precio actual (${currentPriceCurrency})`} error={errors.currentPrice?.message}>
@@ -306,6 +306,17 @@ export default function InvestmentsPage() {
           ))
         )}
       </div>
+      {investmentsQ.isError && <p role="alert" className="text-sm text-rose-300">No pudimos cargar tu cartera. <button className="underline" onClick={() => void investmentsQ.refetch()}>Reintentar</button></p>}
+      {!!investmentsQ.data?.length && <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <h2 className="text-sm font-semibold">Distribución de tu cartera</h2>
+        <div className="mt-3 space-y-3">{(summaryQ.data?.byAssetType ?? []).map((bucket) => {
+          const total = new Decimal(getAmount(summaryQ.data!.currentValue, displayCurrency));
+          const value = getAmount(bucket.value, displayCurrency);
+          const pct = total.gt(0) ? new Decimal(value).div(total).mul(100).toNumber() : 0;
+          return <div key={bucket.assetType}><div className="mb-1 flex justify-between gap-2 text-sm"><span>{assetLabel(bucket.assetType as AssetType)}</span><span>{fmtMoney(value, displayCurrency)} · {pct.toFixed(1)}%</span></div><div className="h-1.5 rounded bg-slate-800"><div className="h-1.5 rounded bg-brand-500" style={{ width: `${Math.min(100, pct)}%` }} /></div></div>;
+        })}</div>
+        <p className="mt-3 text-xs text-slate-500">{investmentsQ.data.filter((row) => !row.lastPriceUpdatedAt).length} posiciones sin precio actual registrado: se valorizan al costo de compra. Revisá sus precios antes de interpretar el rendimiento.</p>
+      </section>}
     </div>
   );
 }

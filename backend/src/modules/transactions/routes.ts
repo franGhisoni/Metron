@@ -35,6 +35,7 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
     }
 
     const where: Prisma.TransactionWhereInput = {
+      ...(q.search ? { description: { contains: q.search, mode: "insensitive" } } : {}),
       ...(requestedGroupIds.length ? {} : { userId: req.userId }),
       ...(q.accountId ? { accountId: q.accountId } : {}),
       ...(q.categoryIds?.length

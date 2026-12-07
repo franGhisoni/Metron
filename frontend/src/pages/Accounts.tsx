@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import Decimal from "decimal.js";
 import {
   useAccounts,
   useCreateAccount,
@@ -132,6 +133,16 @@ export default function AccountsPage() {
       </div>
 
       {error && <div role="alert" className="rounded-md border border-rose-800 bg-rose-950/40 p-3 text-sm text-rose-300">{error}</div>}
+      {accountsQ.isError && <p role="alert" className="text-sm text-rose-300">No pudimos cargar las cuentas. <button className="underline" onClick={() => void accountsQ.refetch()}>Reintentar</button></p>}
+      {accountsQ.data && <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <h2 className="text-sm font-semibold">Dinero disponible para el día a día</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">{(["ARS", "USD"] as const).map((currency) => {
+          const liquid = accountsQ.data.filter((account) => account.currency === currency && ["cash", "checking", "savings"].includes(account.type))
+            .reduce((sum, account) => sum.plus(account.balance), new Decimal(0));
+          return <div key={currency}><p className="text-xs text-slate-400">Saldo líquido en {currency}</p><p className={`mt-1 text-xl font-semibold ${liquid.lt(0) ? "text-rose-300" : ""}`}>{fmtMoney(liquid, currency)}</p></div>;
+        })}</div>
+        <p className="mt-3 text-xs text-slate-500">Suma efectivo, cuentas corrientes y cajas de ahorro en su moneda original. Excluye inversiones, cripto y límite de tarjetas; no descuenta pagos pendientes.</p>
+      </section>}
 
       {showForm && (
         <form

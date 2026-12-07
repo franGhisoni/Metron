@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import FinancialCapacity from "../components/FinancialCapacity";
 import Decimal from "decimal.js";
 import {
   useAccounts,
@@ -180,6 +181,8 @@ export default function DashboardPage() {
           }
         />
       </section>
+
+      {!isGroupScoped && <FinancialCapacity showLink />}
 
       <section className="grid gap-4 xl:grid-cols-2">
         <PanelCard

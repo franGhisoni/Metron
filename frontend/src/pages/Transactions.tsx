@@ -73,6 +73,10 @@ const getBaseDefaults = (): FormIn => ({
 });
 
 export default function TransactionsPage() {
+  const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [filterStatus, setFilterStatus] = useState<"" | Transaction["status"]>("");
+  useEffect(() => { const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300); return () => window.clearTimeout(timer); }, [search]);
   const [filterTypes, setFilterTypes] = useState<TxFilterType[]>([]);
   const [filterCategoryIds, setFilterCategoryIds] = useState<string[]>([]);
   const [filterGroupIds, setFilterGroupIds] = useState<string[]>([]);
@@ -92,7 +96,8 @@ export default function TransactionsPage() {
   const categoriesQ = useCategories();
   const groupsQ = useGroups();
   const txQ = useTransactions(
-    buildTransactionParams(listPreset, selectedMonth, filterTypes, filterCategoryIds, filterGroupIds)
+    { ...buildTransactionParams(listPreset, selectedMonth, filterTypes, filterCategoryIds, filterGroupIds),
+      search: debouncedSearch || undefined, status: filterStatus || undefined }
   );
   const createTx = useCreateTransaction();
   const updateTx = useUpdateTransaction();
@@ -612,6 +617,16 @@ export default function TransactionsPage() {
             </div>
           </div>
 
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="space-y-1 text-xs text-slate-400">Buscar por descripción
+              <input value={search} onChange={(event) => setSearch(event.target.value)} maxLength={120} placeholder="Alquiler, supermercado, sueldo..." className="block w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
+            </label>
+            <label className="space-y-1 text-xs text-slate-400">Estado del movimiento
+              <select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value as typeof filterStatus)} className="block w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+                <option value="">Todos los estados</option><option value="paid">Pagados</option><option value="pending">Pendientes</option><option value="scheduled">Programados</option>
+              </select>
+            </label>
+          </div>
           <div className="grid gap-3 xl:grid-cols-4">
             <ChecklistPanel
               label="Tipos"
@@ -666,6 +681,9 @@ export default function TransactionsPage() {
                     setFilterTypes([]);
                     setFilterCategoryIds([]);
                     setFilterGroupIds([]);
+                    setSearch("");
+                    setDebouncedSearch("");
+                    setFilterStatus("");
                   }}
                   className="text-xs text-slate-400 hover:text-slate-200"
                 >
@@ -673,12 +691,14 @@ export default function TransactionsPage() {
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
-                {filterTypes.length === 0 && filterCategoryIds.length === 0 && filterGroupIds.length === 0 ? (
+                {filterTypes.length === 0 && filterCategoryIds.length === 0 && filterGroupIds.length === 0 && !search && !filterStatus ? (
                   <span className="rounded-full border border-slate-800 px-2 py-1 text-xs text-slate-500">
                     Sin filtros extra
                   </span>
                 ) : (
                   <>
+                    {search && <FilterChip label={`Descripción: ${search}`} />}
+                    {filterStatus && <FilterChip label={filterStatus === "paid" ? "Pagados" : filterStatus === "pending" ? "Pendientes" : "Programados"} />}
                     {filterTypes.map((type) => (
                       <FilterChip key={type} label={labelForType(type)} />
                     ))}
@@ -871,7 +891,7 @@ export default function TransactionsPage() {
                   );
                 })}
 
-                {!txQ.isLoading && txItems.length === 0 && (
+                {!txQ.isLoading && !txQ.isError && txItems.length === 0 && (
                   <tr>
                     <td colSpan={8} className="px-3 py-6 text-center text-slate-500">
                       No hay movimientos para este filtro.
@@ -890,6 +910,8 @@ export default function TransactionsPage() {
             </table>
           </div>
         </div>
+        {txQ.isError && <p role="alert" className="mt-3 text-sm text-rose-300">No pudimos cargar los movimientos. <button className="underline" onClick={() => void txQ.refetch()}>Reintentar</button></p>}
+        {txQ.data?.nextCursor && <p className="mt-3 text-xs text-amber-300">Hay más movimientos que los mostrados. Los totales corresponden a esta página; acotá el mes o los filtros para revisar el resto.</p>}
       </div>
     </div>
   );

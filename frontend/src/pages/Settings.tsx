@@ -3,6 +3,8 @@ import CategoriesManager from "../components/CategoriesManager";
 import GroupsManager from "../components/GroupsManager";
 import { useCurrencyStore } from "../lib/currency";
 import { useAuth, type User } from "../lib/auth";
+import { useGoalFinances, useAccounts } from "../hooks/queries";
+import { Link } from "react-router-dom";
 
 type ProfileForm = {
   phone: string;
@@ -19,6 +21,8 @@ const formFromUser = (user: User | null): ProfileForm => ({
 });
 
 export default function SettingsPage() {
+  const financesQ = useGoalFinances();
+  const accountsQ = useAccounts();
   const { user, updateProfile } = useAuth();
   const { setDisplayCurrency } = useCurrencyStore();
   const [form, setForm] = useState<ProfileForm>(() => formFromUser(user));
@@ -145,6 +149,16 @@ export default function SettingsPage() {
         {error ? <div className="mt-4 text-sm text-rose-400">{error}</div> : null}
       </form>
 
+      <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <h2 className="font-semibold">Cobertura de tus datos</h2>
+        <p className="mt-1 text-sm text-slate-400">Las proyecciones dependen de que registres tus ingresos y gastos de forma consistente.</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <div><p className="text-xs text-slate-500">Cuentas registradas</p><p className="mt-1 text-lg">{accountsQ.data?.length ?? "—"}</p><Link to="/accounts" className="text-sm text-brand-400">Revisar saldos →</Link></div>
+          <div><p className="text-xs text-slate-500">Meses cerrados para promedios</p><p className="mt-1 text-lg">{financesQ.data?.months ?? "—"} / 6</p><Link to="/transactions" className="text-sm text-brand-400">Completar movimientos →</Link></div>
+          <div><p className="text-xs text-slate-500">Alerta de liquidez</p><p className="mt-1 text-sm">{user?.liquidityAlertThreshold ? `Umbral: ARS ${user.liquidityAlertThreshold}` : "Sin umbral configurado"}</p><p className="mt-1 text-xs text-slate-400">Se modifica en el perfil, arriba.</p></div>
+        </div>
+        <p className="mt-4 text-xs text-slate-500">Tres o más meses dan una base más amplia. Los meses sin actividad dentro del período también cuentan: revisá que no falten registros. El avance de las metas se actualiza desde su seguimiento mensual.</p>
+      </section>
       <CategoriesManager />
       <GroupsManager />
     </div>

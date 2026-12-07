@@ -239,12 +239,30 @@ model SavingsGoal {
   currency      String
   targetDate    DateTime?
   currentAmount Decimal   @default(0)
+  monthlyContribution Decimal @default(0)
+  annualReturnPct Decimal @default(0)
+  initialAmount Decimal @default(0)
+  planStartDate DateTime @default(now())
+  checkIns GoalCheckIn[]
   status        String    @default("wishlist")
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+model GoalCheckIn {
+  id String @id @default(cuid())
+  goalId String
+  month String
+  balance Decimal
+  plannedBalance Decimal
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  goal SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@unique([goalId, month])
 }
 
 model ExchangeRate {

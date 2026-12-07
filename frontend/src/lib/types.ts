@@ -178,9 +178,42 @@ export type SavingsGoal = {
   currency: Currency;
   targetDate: string | null;
   currentAmount: string;
+  monthlyContribution: string;
+  annualReturnPct: string;
+  initialAmount: string;
+  planStartDate: string;
+  plan: {
+    remaining: string;
+    progressPct: number;
+    expectedThisMonth: string;
+    checkedThisMonth: boolean;
+    monthsRemaining: number | null;
+    requiredMonthly: string | null;
+    projectedAtTarget: string | null;
+    targetGap: string | null;
+    status: string;
+    estimatedMonth: string | null;
+    projection: Array<{ month: string; balance: string; withoutInterest: string }>;
+    history: Array<{ month: string; actual: string | null; planned: string | null; delta: string | null; status: string }>;
+  };
   status: GoalStatus;
   createdAt: string;
   updatedAt: string;
+};
+
+export type GoalFinances = {
+  months: number;
+  from: string | null;
+  to: string | null;
+  confidence: "limited" | "established";
+  averageIncome: DualAmount;
+  averageExpense: DualAmount;
+  averageNet: DualAmount;
+  capacity: DualAmount;
+  committed: { ars: string | null; usd: string | null };
+  conversionRate: string | null;
+  activeGoalCount: number;
+  items: Array<{ month: string; income: DualAmount; expense: DualAmount; net: DualAmount }>;
 };
 
 export type AssetType = "crypto" | "stock" | "cedear" | "bond" | "plazo_fijo" | "fci" | "other";

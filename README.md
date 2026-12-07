@@ -175,6 +175,17 @@ clients remain explicitly controlled.
 
 ## What's next
 
+Goal planning now includes monthly contributions, an estimated effective annual
+return, compound-growth projections, monthly balance check-ins and comparison
+against income/expense averages from up to six completed months. See the
+[financial usefulness review](docs/MEJORAS_FINANCIERAS.md) for implemented changes
+across all seven sections, calculation assumptions and follow-up priorities.
+
+Apply the `20261018020000_goal_planning` database migration before serving the new
+frontend. `pnpm test:goals` runs unit tests; to include PostgreSQL integration tests,
+set `METRON_TEST_DATABASE_URL` to a dedicated local database ending in `_test`
+with migrations already applied.
+
 ### Investment quotes (Yahoo Finance)
 
 The Investments page includes **Actualizar cotizaciones**, backed by authenticated
@@ -200,8 +211,9 @@ preserved, and the page reports skipped/failed positions individually.
 Validation: `cd backend`, `pnpm build`, then
 `node --test tests/investmentQuotes.test.mjs`. Frontend: `cd frontend`, `pnpm build`.
 
-Phase 3 - projections and planning: savings goals / wishlist, installment-vs-cash
-simulator, spending projections, and financial health score. Then investments, then AI insights.
+Next planning work: category budgets, traceable allocation of funds to goals,
+inflation scenarios, and complete paginated reports. See the review above for
+scope and acceptance criteria.
 
 The WhatsApp integration will land in Phase 5 via n8n → the existing
 `POST /api/webhooks/whatsapp` stub.

@@ -6,20 +6,24 @@ import { z } from "zod";
 import { useCreateGoal, useDeleteGoal, useGoals, useUpdateGoal } from "../hooks/queries";
 import { dateInputToIso, fmtDate, fmtMoney } from "../lib/money";
 import type { GoalStatus, SavingsGoal } from "../lib/types";
+import FinancialCapacity from "../components/FinancialCapacity";
+import GoalPlan from "../components/GoalPlan";
 
 const STATUSES: Array<{ value: GoalStatus; label: string }> = [
   { value: "active", label: "Activa" },
-  { value: "wishlist", label: "Wishlist" },
+  { value: "wishlist", label: "Por planificar" },
   { value: "paused", label: "Pausada" },
   { value: "completed", label: "Completada" },
 ];
 
 const GoalSchema = z.object({
   name: z.string().trim().min(1, "requerido").max(100),
-  targetAmount: z.string().regex(/^\d+(\.\d+)?$/, "invalido"),
+  targetAmount: z.string().refine((v) => /^\d{1,18}(\.\d{1,6})?$/.test(v) && new Decimal(v).gt(0), "Ingresá un objetivo mayor a cero"),
   currency: z.enum(["ARS", "USD"]),
   targetDate: z.string().optional(),
   currentAmount: z.string().regex(/^\d+(\.\d+)?$/, "invalido").default("0"),
+  monthlyContribution: z.string().regex(/^\d{1,18}(\.\d{1,6})?$/, "Ingresá un aporte válido"),
+  annualReturnPct: z.string().refine((v) => /^-?\d{1,4}(\.\d{1,4})?$/.test(v) && new Decimal(v).gt(-100) && new Decimal(v).lte(1000), "La tasa debe ser mayor a -100% y hasta 1000%"),
   status: z.enum(["wishlist", "active", "completed", "paused"]),
 });
 type GoalForm = z.infer<typeof GoalSchema>;
@@ -30,6 +34,8 @@ const defaultValues: GoalForm = {
   currency: "ARS",
   targetDate: "",
   currentAmount: "0",
+  monthlyContribution: "0",
+  annualReturnPct: "0",
   status: "active",
 };
 
@@ -40,6 +46,7 @@ export default function GoalsPage() {
   const deleteGoal = useDeleteGoal();
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<SavingsGoal | null>(null);
+  const [submitError, setSubmitError] = useState("");
 
   const {
     register,
@@ -52,12 +59,14 @@ export default function GoalsPage() {
   });
 
   const openCreate = () => {
+    setSubmitError("");
     setEditing(null);
     reset(defaultValues);
     setShowForm(true);
   };
 
   const openEdit = (goal: SavingsGoal) => {
+    setSubmitError("");
     setEditing(goal);
     reset({
       name: goal.name,
@@ -65,6 +74,8 @@ export default function GoalsPage() {
       currency: goal.currency,
       targetDate: goal.targetDate ? goal.targetDate.slice(0, 10) : "",
       currentAmount: goal.currentAmount,
+      monthlyContribution: goal.monthlyContribution,
+      annualReturnPct: goal.annualReturnPct,
       status: goal.status,
     });
     setShowForm(true);
@@ -81,17 +92,19 @@ export default function GoalsPage() {
       name: data.name,
       targetAmount: data.targetAmount,
       currency: data.currency,
-      currentAmount: data.currentAmount,
+      ...(!editing ? { currentAmount: data.currentAmount } : {}),
+      monthlyContribution: data.monthlyContribution,
+      annualReturnPct: data.annualReturnPct,
       status: data.status,
       targetDate: data.targetDate ? dateInputToIso(data.targetDate) : null,
     };
 
-    if (editing) {
-      await updateGoal.mutateAsync({ id: editing.id, ...body });
-    } else {
-      await createGoal.mutateAsync(body);
-    }
-    closeForm();
+    try {
+      if (editing) await updateGoal.mutateAsync({ id: editing.id, ...body });
+      else await createGoal.mutateAsync(body);
+      closeForm();
+      setSubmitError("");
+    } catch { setSubmitError("No se pudo guardar la meta. Revisá los datos e intentá nuevamente."); }
   };
 
   const goals = goalsQ.data ?? [];
@@ -104,7 +117,7 @@ export default function GoalsPage() {
         <div>
           <h1 className="text-2xl font-semibold">Metas</h1>
           <p className="mt-1 text-sm text-slate-400">
-            Wishlist y objetivos de ahorro con progreso real.
+            Planificá cuánto aportar, estimá cuándo llegás y compará tu avance mes a mes.
           </p>
         </div>
         <button
@@ -114,6 +127,9 @@ export default function GoalsPage() {
           {showForm ? "Cancelar" : "+ Nueva meta"}
         </button>
       </div>
+
+      <FinancialCapacity />
+      <p className="text-sm text-slate-400">El saldo de cada meta se registra manualmente. Representa dinero que separaste para ese objetivo; no se suma nuevamente al patrimonio ni se descuenta de las cuentas.</p>
 
       {showForm && (
         <form
@@ -127,13 +143,19 @@ export default function GoalsPage() {
             <input {...register("targetAmount")} className={inputCls} placeholder="0.00" />
           </Field>
           <Field label="Moneda">
-            <select {...register("currency")} className={inputCls}>
+            <select {...register("currency")} disabled={!!editing} className={inputCls}>
               <option>ARS</option>
               <option>USD</option>
             </select>
           </Field>
-          <Field label="Ahorrado" error={errors.currentAmount?.message}>
-            <input {...register("currentAmount")} className={inputCls} placeholder="0.00" />
+          <Field label={editing ? "Saldo actual (usar seguimiento para actualizar)" : "Ahorrado inicial"} error={errors.currentAmount?.message}>
+            <input {...register("currentAmount")} readOnly={!!editing} inputMode="decimal" className={inputCls} placeholder="0.00" />
+          </Field>
+          <Field label="Aporte mensual previsto" error={errors.monthlyContribution?.message}>
+            <input {...register("monthlyContribution")} inputMode="decimal" className={inputCls} placeholder="0.00" />
+          </Field>
+          <Field label="Rendimiento anual estimado (TEA %)" error={errors.annualReturnPct?.message}>
+            <input {...register("annualReturnPct")} inputMode="decimal" className={inputCls} placeholder="0" />
           </Field>
           <Field label="Fecha objetivo">
             <input type="date" {...register("targetDate")} className={inputCls} />
@@ -169,12 +191,16 @@ export default function GoalsPage() {
               </button>
             )}
           </div>
+          <p className="text-xs text-slate-400 sm:col-span-4">La tasa es una hipótesis en la moneda de la meta, no una rentabilidad garantizada. Aportes al cierre de mes; si la fecha objetivo cae antes del cierre, se cuenta el cierre anterior. Cambiar aporte o tasa reinicia el plan desde el saldo actual y conserva los registros anteriores.</p>
+          {submitError && <p role="alert" className="text-sm text-rose-300 sm:col-span-4">{submitError}</p>}
         </form>
       )}
 
       {goalsQ.isLoading && <div className="text-sm text-slate-500">Cargando metas...</div>}
+      {goalsQ.isError && <div role="alert" className="text-sm text-rose-300">No pudimos cargar las metas. <button onClick={() => void goalsQ.refetch()} className="underline">Reintentar</button></div>}
+      {deleteGoal.isError && <p role="alert" className="text-sm text-rose-300">No se pudo eliminar la meta.</p>}
 
-      {!goalsQ.isLoading && goals.length === 0 && (
+      {!goalsQ.isLoading && !goalsQ.isError && goals.length === 0 && (
         <div className="rounded-lg border border-dashed border-slate-700 p-6 text-center text-slate-500">
           Todavia no cargaste metas de ahorro.
         </div>
@@ -185,13 +211,13 @@ export default function GoalsPage() {
           <h2 className="text-sm font-medium uppercase tracking-wide text-slate-400">
             En progreso
           </h2>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid items-start gap-3 md:grid-cols-2">
             {activeGoals.map((goal) => (
               <GoalCard
                 key={goal.id}
                 goal={goal}
                 onEdit={() => openEdit(goal)}
-                onDelete={() => void deleteGoal.mutate(goal.id)}
+                onDelete={() => { if (window.confirm(`¿Eliminar ${goal.name} y su historial?`)) deleteGoal.mutate(goal.id); }}
               />
             ))}
           </div>
@@ -203,13 +229,13 @@ export default function GoalsPage() {
           <h2 className="text-sm font-medium uppercase tracking-wide text-slate-400">
             Completadas
           </h2>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid items-start gap-3 md:grid-cols-2">
             {completedGoals.map((goal) => (
               <GoalCard
                 key={goal.id}
                 goal={goal}
                 onEdit={() => openEdit(goal)}
-                onDelete={() => void deleteGoal.mutate(goal.id)}
+                onDelete={() => { if (window.confirm(`¿Eliminar ${goal.name} y su historial?`)) deleteGoal.mutate(goal.id); }}
               />
             ))}
           </div>
@@ -229,7 +255,6 @@ const GoalCard = ({
   onDelete: () => void;
 }) => {
   const progress = getProgress(goal);
-  const monthlyNeed = getMonthlyNeed(goal);
   const remaining = Decimal.max(
     new Decimal(goal.targetAmount).minus(goal.currentAmount),
     new Decimal(0)
@@ -244,6 +269,7 @@ const GoalCard = ({
             <span className="rounded-md border border-slate-700 px-2 py-0.5 text-xs text-slate-300">
               {statusLabel(goal.status)}
             </span>
+            <span className="text-xs font-medium text-slate-400">{goal.currency}</span>
           </div>
           <div className="mt-1 text-sm text-slate-400">
             {fmtMoney(goal.currentAmount, goal.currency)} de{" "}
@@ -280,13 +306,14 @@ const GoalCard = ({
         </div>
         <div className="rounded-md bg-slate-950/60 p-3">
           <div className="text-xs uppercase tracking-wide text-slate-500">
-            Ahorro mensual
+            Registro de este mes
           </div>
           <div className="mt-1">
-            {monthlyNeed ? fmtMoney(monthlyNeed, goal.currency) : "Sin estimacion"}
+            {goal.plan.checkedThisMonth ? "Saldo registrado" : "Falta registrar saldo"}
           </div>
         </div>
       </div>
+      <GoalPlan goal={goal} />
     </div>
   );
 };
@@ -295,23 +322,6 @@ const getProgress = (goal: SavingsGoal) => {
   const target = new Decimal(goal.targetAmount);
   if (target.lte(0)) return 0;
   return new Decimal(goal.currentAmount).div(target).mul(100).toNumber();
-};
-
-const getMonthlyNeed = (goal: SavingsGoal) => {
-  if (!goal.targetDate) return null;
-  const remaining = Decimal.max(
-    new Decimal(goal.targetAmount).minus(goal.currentAmount),
-    new Decimal(0)
-  );
-  if (remaining.eq(0)) return "0";
-
-  const now = new Date();
-  const target = new Date(goal.targetDate);
-  const days = Math.ceil((target.getTime() - now.getTime()) / 86_400_000);
-  if (days <= 0) return remaining.toString();
-
-  const months = Math.max(days / 30.4375, 1);
-  return remaining.div(months).toDecimalPlaces(2, Decimal.ROUND_UP).toString();
 };
 
 const statusLabel = (status: GoalStatus) =>

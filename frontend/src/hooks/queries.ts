@@ -13,6 +13,7 @@ import type {
   NetWorthHistoryPoint,
   Rates,
   SavingsGoal,
+  GoalFinances,
   Transaction,
   TransactionGroup,
   TransactionGroupInvite,
@@ -52,6 +53,7 @@ export const useRates = () =>
   });
 
 type TransactionParams = {
+  search?: string;
   accountId?: string;
   categoryId?: string;
   categoryIds?: string[];
@@ -73,6 +75,7 @@ type GroupScopedParams = {
 // instead of axios's default bracket notation (types[]=a) which Fastify ignores.
 function buildTxQS(p: TransactionParams): string {
   const usp = new URLSearchParams();
+  if (p.search) usp.set("search", p.search);
   if (p.from) usp.set("from", p.from);
   if (p.to) usp.set("to", p.to);
   if (p.limit !== undefined) usp.set("limit", String(p.limit));
@@ -209,6 +212,20 @@ export const useGoals = () =>
     queryFn: async () => (await api.get<SavingsGoal[]>("/api/goals")).data,
   });
 
+export const useGoalFinances = () => useQuery({
+  queryKey: ["goals", "finances"],
+  queryFn: async () => (await api.get<GoalFinances>("/api/goals/finances")).data,
+});
+
+export const useGoalCheckIn = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, balance }: { id: string; balance: string }) =>
+      (await api.put<SavingsGoal>(`/api/goals/${id}/check-in`, { balance })).data,
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["goals"] }); },
+  });
+};
+
 export const useInvestments = () =>
   useQuery({
     queryKey: ["investments"],
@@ -244,6 +261,7 @@ export const useCreateTransaction = () => {
       void qc.invalidateQueries({ queryKey: ["summary"] });
       void qc.invalidateQueries({ queryKey: ["creditCardStatus"] });
       void qc.invalidateQueries({ queryKey: ["reports"] });
+      void qc.invalidateQueries({ queryKey: ["goals", "finances"] });
     },
   });
 };
@@ -260,6 +278,7 @@ export const useDeleteTransaction = () => {
       void qc.invalidateQueries({ queryKey: ["summary"] });
       void qc.invalidateQueries({ queryKey: ["creditCardStatus"] });
       void qc.invalidateQueries({ queryKey: ["reports"] });
+      void qc.invalidateQueries({ queryKey: ["goals", "finances"] });
     },
   });
 };
@@ -275,6 +294,7 @@ export const useUpdateTransaction = () => {
       void qc.invalidateQueries({ queryKey: ["summary"] });
       void qc.invalidateQueries({ queryKey: ["creditCardStatus"] });
       void qc.invalidateQueries({ queryKey: ["reports"] });
+      void qc.invalidateQueries({ queryKey: ["goals", "finances"] });
     },
   });
 };
@@ -394,6 +414,7 @@ export const useCreateAccount = () => {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["accounts"] });
       void qc.invalidateQueries({ queryKey: ["reports"] });
+      void qc.invalidateQueries({ queryKey: ["goals", "finances"] });
     },
   });
 };
@@ -407,6 +428,7 @@ export const useUpdateAccount = () => {
       void qc.invalidateQueries({ queryKey: ["accounts"] });
       void qc.invalidateQueries({ queryKey: ["creditCardStatus"] });
       void qc.invalidateQueries({ queryKey: ["reports"] });
+      void qc.invalidateQueries({ queryKey: ["goals", "finances"] });
     },
   });
 };
@@ -499,6 +521,7 @@ export const usePayCreditCard = () => {
       void qc.invalidateQueries({ queryKey: ["creditCardStatus"] });
       void qc.invalidateQueries({ queryKey: ["summary"] });
       void qc.invalidateQueries({ queryKey: ["reports"] });
+      void qc.invalidateQueries({ queryKey: ["goals", "finances"] });
     },
   });
 };
@@ -512,6 +535,7 @@ export const useDeleteAccount = () => {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["accounts"] });
       void qc.invalidateQueries({ queryKey: ["reports"] });
+      void qc.invalidateQueries({ queryKey: ["goals", "finances"] });
     },
   });
 };

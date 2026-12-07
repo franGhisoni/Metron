@@ -31,6 +31,7 @@ import {
   PanelCard,
 } from "../components/reports/Charts";
 import type { Category, CategoryProjectionPoint, Currency } from "../lib/types";
+import FinancialCapacity from "../components/FinancialCapacity";
 
 export default function ReportsPage() {
   const { displayCurrency } = useCurrencyStore();
@@ -155,6 +156,8 @@ export default function ReportsPage() {
         </div>
       </div>
 
+      {selected.year === new Date().getFullYear() && selected.month === new Date().getMonth() + 1 && <p className="rounded-lg border border-amber-800/50 bg-amber-950/20 p-3 text-sm text-amber-300">El mes seleccionado está en curso. Sus totales son parciales; una baja frente al mes anterior todavía no indica una mejora.</p>}
+      {!isGroupScoped && <FinancialCapacity showLink />}
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <ComparisonCard
           title="Ingresos"
