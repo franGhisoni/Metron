@@ -24,6 +24,8 @@ import reportRoutes from "./modules/reports/routes.js";
 import whatsappRoutes from "./modules/webhooks/whatsapp.js";
 import { startRateFetchJob } from "./modules/rates/job.js";
 import { startRecurringJob } from "./modules/transactions/recurringJob.js";
+import integrationRoutes from "./modules/integrations/routes.js";
+import { startIntegrationSyncJob } from "./modules/integrations/job.js";
 
 const buildServer = async () => {
   // Fastify uses Pino internally — don't pass a Winston instance as loggerInstance.
@@ -66,6 +68,7 @@ const buildServer = async () => {
   await app.register(investmentRoutes, { prefix: "/api/investments" });
   await app.register(rateRoutes, { prefix: "/api/rates" });
   await app.register(reportRoutes, { prefix: "/api/reports" });
+  await app.register(integrationRoutes, { prefix: "/api/integrations" });
   await app.register(whatsappRoutes, { prefix: "/api/webhooks" });
 
   return app;
@@ -93,6 +96,7 @@ const start = async () => {
   try {
     startRateFetchJob(app);          // register onClose hook before listen
     startRecurringJob(app);
+    startIntegrationSyncJob(app);
     await app.listen({ port: env.PORT, host: "0.0.0.0" });
   } catch (err) {
     app.log.error({ err }, "failed to start server");

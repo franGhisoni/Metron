@@ -13,6 +13,7 @@ import {
   useUpdateSpaceMember,
 } from "../hooks/queries";
 import { useAuth } from "../lib/auth";
+import PepperPanel from "./PepperPanel";
 import { KIND_LABEL, ROLE_HINT, ROLE_LABEL, useSpaceStore } from "../lib/space";
 import type {
   InvitableRole,
@@ -411,6 +412,8 @@ export default function GroupsManager() {
                       </p>
                     </div>
                   )}
+
+                  {group.canManage && group.kind === "business" && <PepperPanel group={group} />}
                 </div>
               );
             })

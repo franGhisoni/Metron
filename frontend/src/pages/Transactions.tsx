@@ -859,10 +859,23 @@ export default function TransactionsPage() {
                           </span>
                         )}
                         {transaction.description ?? "-"}
-                        {recordedBy && (
-                          <span className="ml-2 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
-                            {recordedBy.split("@")[0]}
+                        {transaction.external && !transaction.external.detached ? (
+                          <span
+                            title={
+                              transaction.external.readOnly
+                                ? "Viene de Pepper: se edita allá y se sincroniza solo."
+                                : "Costo previsto desde Pepper: confirmalo cuando lo pagues."
+                            }
+                            className="ml-2 rounded-full bg-violet-500/15 px-2 py-0.5 text-[10px] text-violet-300"
+                          >
+                            {transaction.external.kind === "payment" ? "Pepper" : "Previsto · Pepper"}
                           </span>
+                        ) : (
+                          recordedBy && (
+                            <span className="ml-2 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
+                              {recordedBy.split("@")[0]}
+                            </span>
+                          )
                         )}
                       </td>
                       <td className="px-3 py-2">
@@ -908,16 +921,18 @@ export default function TransactionsPage() {
                           <span className="text-xs text-slate-500">-</span>
                         ) : (
                           <span className="rounded-full border border-slate-700 px-2 py-0.5 text-xs text-slate-300">
-                            {transaction.status}
+                            {STATUS_LABEL[transaction.status] ?? transaction.status}
                           </span>
                         )}
                       </td>
                       <td className="px-3 py-2 text-right">
                         <div className="flex justify-end gap-3">
                           {transaction.type !== "transfer" && editable && (
-                            <button type="button" onClick={() => editTransaction(transaction)} className="text-xs text-slate-300 hover:text-white">Editar</button>
+                            <button type="button" onClick={() => editTransaction(transaction)} className="text-xs text-slate-300 hover:text-white">
+                              {transaction.external?.kind === "cost" && !transaction.external.detached ? "Confirmar" : "Editar"}
+                            </button>
                           )}
-                          {transaction.type !== "transfer" && canWrite && (
+                          {transaction.type !== "transfer" && canWrite && !transaction.external?.readOnly && (
                             <button type="button" onClick={() => repeatTransaction(transaction)} className="text-xs text-slate-400 hover:text-brand-300">Repetir</button>
                           )}
                           {editable && (
@@ -1344,6 +1359,8 @@ function getErrorMessage(error: unknown, fallback: string) {
 /** Mirrors the API rule: personal = its owner; shared = admins, or the editor who recorded it. */
 function canEditTransaction(transaction: Transaction, account: Account | undefined, userId?: string) {
   if (!account || !userId) return false;
+  // Cobros mirrored from Pepper are managed there.
+  if (transaction.external?.readOnly) return false;
   const mine = !transaction.userId || transaction.userId === userId;
   if (account.groupId === null) return mine;
   return account.canManage || (account.canWrite && mine);
@@ -1365,3 +1382,9 @@ function groupCategoriesByName(categories: Category[]) {
   }
   return [...byName.values()];
 }
+
+const STATUS_LABEL: Record<string, string> = {
+  paid: "pagado",
+  pending: "pendiente",
+  scheduled: "programado",
+};

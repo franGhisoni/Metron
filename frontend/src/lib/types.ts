@@ -57,6 +57,43 @@ export type Transaction = {
   transferDirection: "out" | "in" | null;
   installmentTotal: number | null;
   installmentCurrent: number | null;
+  /** Set when the movement mirrors an external system (e.g. Pepper). */
+  external?: ExternalRef | null;
+  createdAt: string;
+};
+
+export type ExternalRef = {
+  provider: string;
+  kind: "payment" | "cost" | "other";
+  /** Owned by the other system: only the category can change in Metron. */
+  readOnly: boolean;
+  /** Confirmed or edited by a user: syncs no longer touch it. */
+  detached: boolean;
+};
+
+export type IntegrationSyncResult = {
+  payments: { paid: number; pending: number };
+  costs: { scheduled: number; oneTimeIgnored: number; inactiveIgnored: number };
+  created: number;
+  updated: number;
+  deleted: number;
+  skippedCurrency: number;
+  accounts: Array<{ pepperId: string; name: string; currency: string; metronAccountId: string | null }>;
+};
+
+export type SpaceIntegration = {
+  id: string;
+  groupId: string;
+  provider: "pepper";
+  baseUrl: string;
+  lastSyncAt: string | null;
+  lastError: string | null;
+  lastResult: IntegrationSyncResult | null;
+  settings: {
+    accountMap: Record<string, string>;
+    fallbackAccountId: string | null;
+    costMonths: number;
+  };
   createdAt: string;
 };
 

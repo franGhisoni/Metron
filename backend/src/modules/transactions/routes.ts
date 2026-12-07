@@ -9,7 +9,8 @@ import {
   UpdateTransactionBody,
 } from "./schemas.js";
 import { applyBalanceDelta, getBalanceDelta } from "./balance.js";
-import { computeDualAmounts, serializeTransaction } from "./service.js";
+import { computeDualAmounts, isReadOnlyExternal, serializeTransaction } from "./service.js";
+import { rememberSkipped } from "../integrations/sync.js";
 import { advanceRecurringDate } from "./recurringJob.js";
 import { getCurrentRate } from "../rates/service.js";
 import { assertAccountWritable } from "../accounts/service.js";
@@ -295,6 +296,15 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
     if (existing.type === "transfer" || body.type === "transfer") {
       return reply.code(409).send({ error: "transfer_requires_recreation" });
     }
+    // Pepper owns its cobros: only the category can change here.
+    if (
+      isReadOnlyExternal(existing) &&
+      Object.entries(body).some(([key, value]) => key !== "categoryId" && value !== undefined)
+    ) {
+      return reply.code(409).send({ error: "managed_by_integration" });
+    }
+    // Editing a mirrored expectation (e.g. confirming a Pepper cost) makes it the user's.
+    const detachExternal = !!existing.integrationId && !isReadOnlyExternal(existing);
 
     // Only validate a category that changes: an admin fixing someone else's
     // movement keeps that member's category.
@@ -411,6 +421,7 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
       const row = await tx.transaction.update({
         where: { id },
         data: {
+          ...(detachExternal ? { externalDetached: true } : {}),
           ...(body.accountId !== undefined ? { accountId: body.accountId } : {}),
           ...(body.categoryId !== undefined ? { categoryId: body.categoryId } : {}),
           ...(body.type !== undefined ? { type: body.type } : {}),
@@ -477,6 +488,9 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
     if (!existing || !(await canModifyTransaction(app.prisma, existing, req.userId))) {
       return reply.code(404).send({ error: "not_found" });
     }
+    if (isReadOnlyExternal(existing)) {
+      return reply.code(409).send({ error: "managed_by_integration" });
+    }
 
     const linked = existing.linkedTransactionId
       ? await app.prisma.transaction.findUnique({
@@ -535,6 +549,10 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
         await applyBalanceDelta(tx, linked.account.id, linkedDelta?.negated() ?? null);
       }
     });
+    // A deleted cost month must not come back on the next sync.
+    if (existing.integrationId && existing.externalId) {
+      await rememberSkipped(app, existing.integrationId, existing.externalId);
+    }
 
     return reply.code(204).send();
   });

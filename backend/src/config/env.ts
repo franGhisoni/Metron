@@ -14,6 +14,8 @@ const EnvSchema = z.object({
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
   RATE_FETCH_INTERVAL_MS: z.coerce.number().int().positive().default(900_000),
   DOLARAPI_BASE: z.string().url().default("https://dolarapi.com/v1/dolares"),
+  // Encrypts integration tokens at rest. Falls back to a key derived from COOKIE_SECRET.
+  INTEGRATIONS_SECRET: z.string().min(16).optional(),
 });
 
 const parsed = EnvSchema.safeParse(process.env);

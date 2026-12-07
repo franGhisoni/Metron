@@ -18,6 +18,7 @@ import type {
   TransactionGroup,
   TransactionGroupInvite,
   InvitableRole,
+  SpaceIntegration,
 } from "../lib/types";
 
 export const useAccounts = () =>
@@ -580,5 +581,68 @@ export const useDeleteAccount = () => {
       void qc.invalidateQueries({ queryKey: ["reports"] });
       void qc.invalidateQueries({ queryKey: ["goals", "finances"] });
     },
+  });
+};
+
+// Syncs talk to the other system and may import a lot on the first run.
+const SYNC_TIMEOUT = { timeout: 90_000 };
+
+export const useIntegrations = (groupId: string | null | undefined) =>
+  useQuery({
+    queryKey: ["integrations", groupId],
+    enabled: !!groupId,
+    queryFn: async () =>
+      (
+        await api.get<{ items: SpaceIntegration[] }>(
+          `/api/integrations?groupId=${encodeURIComponent(groupId ?? "")}`
+        )
+      ).data.items,
+  });
+
+// A sync can create accounts and movements anywhere in the space: refresh everything.
+export const useConnectIntegration = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: { groupId: string; provider: "pepper"; baseUrl: string; token: string }) =>
+      (await api.post<SpaceIntegration>("/api/integrations", body, SYNC_TIMEOUT)).data,
+    onSuccess: () => void qc.invalidateQueries(),
+  });
+};
+
+export const useUpdateIntegration = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      ...body
+    }: {
+      id: string;
+      baseUrl?: string;
+      token?: string;
+      accountMap?: Record<string, string>;
+      fallbackAccountId?: string | null;
+      costMonths?: number;
+    }) => (await api.patch<SpaceIntegration>(`/api/integrations/${id}`, body, SYNC_TIMEOUT)).data,
+    onSuccess: () => void qc.invalidateQueries(),
+  });
+};
+
+export const useSyncIntegration = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      (await api.post<SpaceIntegration>(`/api/integrations/${id}/sync`, undefined, SYNC_TIMEOUT)).data,
+    onSuccess: () => void qc.invalidateQueries(),
+    onError: () => void qc.invalidateQueries({ queryKey: ["integrations"] }),
+  });
+};
+
+export const useDeleteIntegration = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, purge }: { id: string; purge: boolean }) => {
+      await api.delete(`/api/integrations/${id}?purge=${purge}`);
+    },
+    onSuccess: () => void qc.invalidateQueries(),
   });
 };

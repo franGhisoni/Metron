@@ -4,14 +4,36 @@
     {
       "name": "metron-backend",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "backend", "dev"],
+      "runtimeArgs": [
+        "--dir",
+        "backend",
+        "dev"
+      ],
       "port": 4000
     },
     {
       "name": "metron-frontend",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--dir", "frontend", "dev"],
+      "runtimeArgs": [
+        "--dir",
+        "frontend",
+        "dev"
+      ],
       "port": 5173
+    },
+    {
+      "name": "pepper",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "C:/Users/ghiso/Desktop/code/Sodium/Pepper",
+        "run",
+        "dev",
+        "--",
+        "-p",
+        "3100"
+      ],
+      "port": 3100
     }
   ]
 }

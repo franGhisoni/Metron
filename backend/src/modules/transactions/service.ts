@@ -5,6 +5,23 @@ type TransactionWithGroups = Transaction & {
   groupLinks?: Pick<TransactionGroupAssignment, "groupId">[];
 };
 
+type ExternalFields = Pick<Transaction, "integrationId" | "externalId" | "externalDetached">;
+
+/** Cobros mirrored from Pepper are owned by Pepper: Metron only lets users recategorize them. */
+export const isReadOnlyExternal = (row: ExternalFields) =>
+  !!row.integrationId && !row.externalDetached && !!row.externalId?.startsWith("pepper:pay:");
+
+const serializeExternal = (t: ExternalFields) => {
+  if (!t.externalId) return null;
+  const [provider, kind] = t.externalId.split(":");
+  return {
+    provider: provider ?? "external",
+    kind: kind === "pay" ? "payment" : kind === "cost" ? "cost" : "other",
+    readOnly: isReadOnlyExternal(t),
+    detached: t.externalDetached || !t.integrationId,
+  };
+};
+
 export const serializeTransaction = (t: TransactionWithGroups) => ({
   id: t.id,
   userId: t.userId,
@@ -28,6 +45,7 @@ export const serializeTransaction = (t: TransactionWithGroups) => ({
   transferDirection: t.transferDirection,
   installmentTotal: t.installmentTotal,
   installmentCurrent: t.installmentCurrent,
+  external: serializeExternal(t),
   createdAt: t.createdAt.toISOString(),
 });
 
