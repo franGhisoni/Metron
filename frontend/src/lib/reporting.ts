@@ -90,17 +90,27 @@ export const getExpenseBreakdown = (
 ) => {
   const categoriesById = new Map((categories ?? []).map((category) => [category.id, category] as const));
 
-  return (summary?.byCategory ?? [])
-    .map((item) => {
-      const category = item.categoryId ? categoriesById.get(item.categoryId) : null;
-      return {
-        categoryId: item.categoryId,
-        label: category?.name ?? "Sin categoria",
-        icon: category?.icon ?? "•",
-        color: category?.color ?? "#64748b",
-        value: dualToNumber(item, currency),
-      };
-    })
+  const items = (summary?.byCategory ?? []).map((item) => {
+    const category = item.categoryId ? categoriesById.get(item.categoryId) : null;
+    return {
+      categoryId: item.categoryId,
+      label: category?.name ?? "Sin categoria",
+      icon: category?.icon ?? "•",
+      color: category?.color ?? "#64748b",
+      value: dualToNumber(item, currency),
+    };
+  });
+
+  // In a shared space each member has their own "Supermercado": merge same names.
+  const byLabel = new Map<string, (typeof items)[number]>();
+  for (const item of items) {
+    const key = item.label.trim().toLocaleLowerCase("es");
+    const existing = byLabel.get(key);
+    if (existing) existing.value += item.value;
+    else byLabel.set(key, { ...item });
+  }
+
+  return [...byLabel.values()]
     .filter((item) => item.value > 0)
     .sort((left, right) => right.value - left.value);
 };

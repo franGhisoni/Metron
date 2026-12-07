@@ -17,7 +17,8 @@
     "seed": "tsx prisma/seed.ts",
     "typecheck": "tsc --noEmit",
     "test:credit-card": "pnpm build && node --test tests/creditCard.test.mjs",
-    "test:goals": "pnpm build && node --test tests/goalPlanning.test.mjs tests/goalPlanning.integration.test.mjs"
+    "test:goals": "pnpm build && node --test tests/goalPlanning.test.mjs tests/goalPlanning.integration.test.mjs",
+    "test:spaces": "pnpm build && node --test tests/spaces.integration.test.mjs"
   },
   "dependencies": {
     "@fastify/cookie": "^9.3.1",

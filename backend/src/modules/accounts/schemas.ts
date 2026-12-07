@@ -33,7 +33,11 @@ const CreateAccountBase = z.object({
   creditLimit: DecimalString.optional(),
 });
 
-export const CreateAccountBody = CreateAccountBase.superRefine((data, ctx) => {
+// groupId is only accepted at creation: moving an account with history between
+// personal and shared scopes would expose or hide past records.
+export const CreateAccountBody = CreateAccountBase.extend({
+  groupId: z.string().min(1).nullish(),
+}).superRefine((data, ctx) => {
   if (data.type === "credit_card") {
     if (data.closingDay === undefined)
       ctx.addIssue({ code: "custom", path: ["closingDay"], message: "required_for_credit_card" });

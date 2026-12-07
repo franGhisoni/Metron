@@ -1,17 +1,17 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import FinancialCapacity from "../components/FinancialCapacity";
 import Decimal from "decimal.js";
 import {
   useAccounts,
   useCashflowForecast,
   useCategories,
-  useGroups,
   useMonthlySeries,
   useMonthlySummary,
   useNetWorthHistory,
   useRates,
 } from "../hooks/queries";
 import { useCurrencyStore } from "../lib/currency";
+import { useActiveSpace } from "../lib/space";
 import { fmtMoney, fmtPct } from "../lib/money";
 import {
   formatShortDate,
@@ -33,19 +33,16 @@ export default function DashboardPage() {
   const year = now.getFullYear();
   const month = now.getMonth() + 1;
   const { displayCurrency } = useCurrencyStore();
-  const [selectedGroupId, setSelectedGroupId] = useState("");
+  const { space: selectedGroup, spaceId, scopedParams } = useActiveSpace();
 
   const accountsQ = useAccounts();
-  const categoriesQ = useCategories();
-  const groupsQ = useGroups();
-  const scopedParams = selectedGroupId ? { groupIds: [selectedGroupId] } : undefined;
+  const categoriesQ = useCategories(spaceId);
   const summaryQ = useMonthlySummary(year, month, scopedParams);
   const seriesQ = useMonthlySeries(12, scopedParams);
   const historyQ = useNetWorthHistory(12, scopedParams);
   const cashflowQ = useCashflowForecast(30, scopedParams);
   const ratesQ = useRates();
-  const selectedGroup = (groupsQ.data ?? []).find((group) => group.id === selectedGroupId) ?? null;
-  const isGroupScoped = !!selectedGroupId;
+  const isGroupScoped = !!selectedGroup;
 
   const accountNames = useMemo(
     () => new Map((accountsQ.data ?? []).map((account) => [account.id, account.name] as const)),
@@ -81,26 +78,11 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-semibold">Panel</h1>
           <p className="text-sm text-slate-400">
             {isGroupScoped
-              ? `Vista filtrada por ${selectedGroup?.name ?? "grupo"}.`
-              : "Todos los montos principales siguen la moneda global elegida arriba."}
+              ? `Panel del espacio ${selectedGroup?.name}: todo lo que cargan sus ${selectedGroup?.members.length} miembros.`
+              : "Tus cuentas personales. Cambiá de espacio arriba para ver Hogar, tu negocio u otros."}
           </p>
         </div>
-        <div className="grid gap-2 sm:grid-cols-[minmax(180px,1fr)_auto] sm:items-end">
-          <label className="flex flex-col gap-1 text-xs text-slate-400">
-            Grupo
-            <select
-              value={selectedGroupId}
-              onChange={(event) => setSelectedGroupId(event.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-brand-500"
-            >
-              <option value="">Todos</option>
-              {(groupsQ.data ?? []).map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="grid gap-2 sm:items-end">
           <div className="rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-slate-400">
             Vista actual en <span className="font-medium text-slate-100">{displayCurrency}</span>
           </div>

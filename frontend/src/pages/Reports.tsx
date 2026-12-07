@@ -3,13 +3,13 @@ import clsx from "clsx";
 import {
   useCategories,
   useCategoryProjections,
-  useGroups,
   useMonthlySeries,
   useMonthlySummaries,
   useMonthlySummary,
   useNetWorthHistory,
 } from "../hooks/queries";
 import { useCurrencyStore } from "../lib/currency";
+import { useActiveSpace } from "../lib/space";
 import { fmtMoney, fmtPct } from "../lib/money";
 import {
   buildMonthValue,
@@ -35,15 +35,12 @@ import FinancialCapacity from "../components/FinancialCapacity";
 
 export default function ReportsPage() {
   const { displayCurrency } = useCurrencyStore();
-  const [selectedGroupId, setSelectedGroupId] = useState("");
-  const scopedParams = selectedGroupId ? { groupIds: [selectedGroupId] } : undefined;
+  const { space: selectedGroup, spaceId, scopedParams } = useActiveSpace();
   const seriesQ = useMonthlySeries(12, scopedParams);
   const historyQ = useNetWorthHistory(12, scopedParams);
   const projectionsQ = useCategoryProjections(3, scopedParams);
-  const categoriesQ = useCategories();
-  const groupsQ = useGroups();
-  const selectedGroup = (groupsQ.data ?? []).find((group) => group.id === selectedGroupId) ?? null;
-  const isGroupScoped = !!selectedGroupId;
+  const categoriesQ = useCategories(spaceId);
+  const isGroupScoped = !!selectedGroup;
   const lastSeriesItem = seriesQ.data?.items[seriesQ.data.items.length - 1] ?? null;
 
   const defaultMonth = lastSeriesItem
@@ -118,27 +115,12 @@ export default function ReportsPage() {
           <h1 className="text-2xl font-semibold">Reportes</h1>
           <p className="text-sm text-slate-400">
             {isGroupScoped
-              ? `Comparativa filtrada por ${selectedGroup?.name ?? "grupo"}.`
+              ? `Comparativa del espacio ${selectedGroup?.name}.`
               : "Comparativa mensual y series historicas usando la moneda global seleccionada."}
           </p>
         </div>
 
-        <div className="grid gap-2 sm:grid-cols-2">
-          <label className="flex flex-col gap-1 text-sm text-slate-400">
-            Grupo
-            <select
-              value={selectedGroupId}
-              onChange={(event) => setSelectedGroupId(event.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 outline-none focus:border-brand-500"
-            >
-              <option value="">Todos</option>
-              {(groupsQ.data ?? []).map((group) => (
-                <option key={group.id} value={group.id}>
-                  {group.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="grid gap-2">
           <label className="flex flex-col gap-1 text-sm text-slate-400">
             Mes analizado
             <select

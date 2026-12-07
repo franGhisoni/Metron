@@ -4,13 +4,28 @@ import {
   CreateCategoryBody,
   UpdateCategoryBody,
 } from "./schemas.js";
+import { z } from "zod";
+import { getSpaceRole } from "../groups/access.js";
+
+const CategoriesQuery = z.object({ groupId: z.string().min(1).optional() });
 
 const categoryRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
 
+  // With ?groupId, also returns the categories of the space's members so shared
+  // views can label movements recorded by others. Only the user's own are editable.
   app.get("/", async (req) => {
+    const { groupId } = CategoriesQuery.parse(req.query);
+    let userIds = [req.userId];
+    if (groupId && (await getSpaceRole(app.prisma, groupId, req.userId))) {
+      const group = await app.prisma.transactionGroup.findUniqueOrThrow({
+        where: { id: groupId },
+        select: { userId: true, members: { select: { userId: true } } },
+      });
+      userIds = [...new Set([req.userId, group.userId, ...group.members.map((m) => m.userId)])];
+    }
     return app.prisma.category.findMany({
-      where: { userId: req.userId },
+      where: { userId: { in: userIds } },
       orderBy: [{ type: "asc" }, { name: "asc" }],
     });
   });

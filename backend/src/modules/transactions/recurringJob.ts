@@ -31,6 +31,7 @@ export const generateRecurringInstances = async (app: FastifyInstance) => {
     where: { isRecurring: true, recurringRule: { not: null } },
     include: {
       recurringChildren: { orderBy: { transactionDate: "desc" }, take: 1 },
+      groupLinks: { select: { groupId: true } },
     },
   });
 
@@ -61,8 +62,13 @@ export const generateRecurringInstances = async (app: FastifyInstance) => {
           currency,
           rate
         );
+        const groupIds = tpl.groupLinks.map((link) => link.groupId);
         await app.prisma.transaction.create({
           data: {
+            // Children keep the template's spaces, otherwise they vanish from shared views.
+            ...(groupIds.length
+              ? { groupLinks: { create: groupIds.map((groupId) => ({ groupId })) } }
+              : {}),
             userId: tpl.userId,
             accountId: tpl.accountId,
             categoryId: tpl.categoryId,

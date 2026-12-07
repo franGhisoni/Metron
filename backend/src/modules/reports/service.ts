@@ -3,6 +3,7 @@ import type { Redis } from "ioredis";
 import { Decimal, serializeDecimal } from "../../lib/decimal.js";
 import { getCurrentRate } from "../rates/service.js";
 import { getBalanceDelta } from "../transactions/balance.js";
+import { personalAccountWhere, personalTransactionWhere } from "../groups/access.js";
 
 type DualDecimal = { ars: Decimal; usd: Decimal };
 
@@ -110,7 +111,7 @@ export const getMonthlySeries = async (
 
   const rows = await prisma.transaction.findMany({
     where: {
-      ...(isGroupScoped ? {} : { userId }),
+      ...(isGroupScoped ? {} : personalTransactionWhere(userId)),
       ...(groupFilter || {}),
       transactionDate: {
         gte: firstFrame.start,
@@ -188,7 +189,7 @@ export const getNetWorthHistory = async (
 
   const accounts = await prisma.account.findMany({
     where: {
-      userId,
+      ...personalAccountWhere(userId),
       type: { not: "credit_card" },
     },
     select: {
@@ -220,7 +221,6 @@ export const getNetWorthHistory = async (
 
   const rows = await prisma.transaction.findMany({
     where: {
-      userId,
       accountId: { in: accountIds },
       transactionDate: { gte: frames[0]!.start },
     },
@@ -345,7 +345,7 @@ export const getCategoryExpenseProjections = async (
 
   const rows = await prisma.transaction.findMany({
     where: {
-      ...(isGroupScoped ? {} : { userId }),
+      ...(isGroupScoped ? {} : personalTransactionWhere(userId)),
       ...(groupFilter || {}),
       type: "expense",
       transactionDate: {

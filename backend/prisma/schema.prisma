@@ -82,13 +82,17 @@ model Account {
   dueDay              Int?
   dueMonthOffset      Int?
   creditLimit         Decimal?
+  // Shared account of a space; null means a personal account of userId.
+  groupId             String?
   createdAt           DateTime    @default(now())
   updatedAt           DateTime    @updatedAt
 
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group        TransactionGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
   transactions Transaction[]
 
   @@index([userId])
+  @@index([groupId])
 }
 
 model Transaction {
@@ -154,10 +158,13 @@ model TransactionGroup {
   userId           String
   name             String
   color            String
+  // household | business | other
+  kind             String   @default("other")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 
   user             User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accounts         Account[]
   transactionLinks TransactionGroupAssignment[]
   members          TransactionGroupMember[]
   invites          TransactionGroupInvite[]
@@ -169,7 +176,8 @@ model TransactionGroup {
 model TransactionGroupMember {
   groupId   String
   userId    String
-  role      String   @default("member")
+  // owner | admin | editor | viewer
+  role      String   @default("editor")
   createdAt DateTime @default(now())
 
   group TransactionGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
@@ -184,6 +192,7 @@ model TransactionGroupInvite {
   groupId     String
   email       String
   invitedById String
+  role        String   @default("editor")
   status      String   @default("pending")
   createdAt   DateTime @default(now())
   acceptedAt  DateTime?

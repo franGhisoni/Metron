@@ -12,8 +12,14 @@ import { applyBalanceDelta, getBalanceDelta } from "./balance.js";
 import { computeDualAmounts, serializeTransaction } from "./service.js";
 import { advanceRecurringDate } from "./recurringJob.js";
 import { getCurrentRate } from "../rates/service.js";
-import { assertAccountOwned } from "../accounts/service.js";
-import { accessibleGroupWhere } from "../groups/routes.js";
+import { assertAccountWritable } from "../accounts/service.js";
+import {
+  accessibleGroupWhere,
+  allGroupsAtLeast,
+  canModifyTransaction,
+  personalTransactionWhere,
+  withAccountSpace,
+} from "../groups/access.js";
 import { Decimal, toPrismaDecimal } from "../../lib/decimal.js";
 
 const transactionRoutes: FastifyPluginAsync = async (app) => {
@@ -36,7 +42,7 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
 
     const where: Prisma.TransactionWhereInput = {
       ...(q.search ? { description: { contains: q.search, mode: "insensitive" } } : {}),
-      ...(requestedGroupIds.length ? {} : { userId: req.userId }),
+      ...(requestedGroupIds.length ? {} : personalTransactionWhere(req.userId)),
       ...(q.accountId ? { accountId: q.accountId } : {}),
       ...(q.categoryIds?.length
         ? { categoryId: { in: q.categoryIds } }
@@ -92,7 +98,7 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
     const body = CreateTransactionBody.parse(req.body);
     const groupIds = dedupeIds(body.groupIds);
 
-    const account = await assertAccountOwned(app.prisma, body.accountId, req.userId);
+    const account = await assertAccountWritable(app.prisma, body.accountId, req.userId);
     if (!account) return reply.code(404).send({ error: "account_not_found" });
 
     if (body.categoryId) {
@@ -102,23 +108,16 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
       if (!cat) return reply.code(404).send({ error: "category_not_found" });
     }
 
-    if (groupIds.length) {
-      const groups = await app.prisma.transactionGroup.findMany({
-        where: {
-          AND: [accessibleGroupWhere(req.userId), { id: { in: groupIds } }],
-        },
-        select: { id: true },
-      });
-      if (groups.length !== groupIds.length) {
-        return reply.code(404).send({ error: "group_not_found" });
-      }
+    // Tagging a movement into a space changes its numbers: viewers cannot.
+    if (groupIds.length && !(await allGroupsAtLeast(app.prisma, groupIds, req.userId, "editor"))) {
+      return reply.code(404).send({ error: "group_not_found" });
     }
 
     const rate = body.exchangeRate ?? (await getCurrentRate(app.prisma, app.redis, "blue"));
     const { amountArs, amountUsd } = computeDualAmounts(body.amount, body.currency, rate);
 
     if (body.type === "transfer") {
-      const destination = await assertAccountOwned(
+      const destination = await assertAccountWritable(
         app.prisma,
         body.destinationAccountId!,
         req.userId
@@ -169,12 +168,18 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
           where: { id: outgoing.id },
           data: { linkedTransactionId: incoming.id },
         });
-        if (groupIds.length) {
-          await tx.transactionGroupAssignment.createMany({
-            data: [outgoing.id, incoming.id].flatMap((transactionId) =>
-              groupIds.map((groupId) => ({ transactionId, groupId }))
-            ),
-          });
+        const transferLinks = [
+          ...withAccountSpace(groupIds, account.groupId).map((groupId) => ({
+            transactionId: outgoing.id,
+            groupId,
+          })),
+          ...withAccountSpace(groupIds, destination.groupId).map((groupId) => ({
+            transactionId: incoming.id,
+            groupId,
+          })),
+        ];
+        if (transferLinks.length) {
+          await tx.transactionGroupAssignment.createMany({ data: transferLinks });
         }
 
         await applyBalanceDelta(
@@ -241,9 +246,10 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
         },
       });
 
-      if (groupIds.length) {
+      const linkIds = withAccountSpace(groupIds, account.groupId);
+      if (linkIds.length) {
         await tx.transactionGroupAssignment.createMany({
-          data: groupIds.map((groupId) => ({
+          data: linkIds.map((groupId) => ({
             transactionId: row.id,
             groupId,
           })),
@@ -270,11 +276,11 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
     const { id } = TxIdParam.parse(req.params);
     const body = UpdateTransactionBody.parse(req.body);
 
-    const existing = await app.prisma.transaction.findFirst({
-      where: { id, userId: req.userId },
+    const existing = await app.prisma.transaction.findUnique({
+      where: { id },
       include: {
         account: {
-          select: { id: true, type: true, currency: true },
+          select: { id: true, type: true, currency: true, userId: true, groupId: true },
         },
         groupLinks: {
           select: {
@@ -283,36 +289,50 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
         },
       },
     });
-    if (!existing) return reply.code(404).send({ error: "not_found" });
+    if (!existing || !(await canModifyTransaction(app.prisma, existing, req.userId))) {
+      return reply.code(404).send({ error: "not_found" });
+    }
     if (existing.type === "transfer" || body.type === "transfer") {
       return reply.code(409).send({ error: "transfer_requires_recreation" });
     }
 
-    if (body.categoryId) {
+    // Only validate a category that changes: an admin fixing someone else's
+    // movement keeps that member's category.
+    if (body.categoryId && body.categoryId !== existing.categoryId) {
       const cat = await app.prisma.category.findFirst({
         where: { id: body.categoryId, userId: req.userId },
       });
       if (!cat) return reply.code(404).send({ error: "category_not_found" });
     }
 
-    const nextGroupIds = body.groupIds !== undefined ? dedupeIds(body.groupIds) : undefined;
-    if (nextGroupIds?.length) {
-      const groups = await app.prisma.transactionGroup.findMany({
-        where: {
-          AND: [accessibleGroupWhere(req.userId), { id: { in: nextGroupIds } }],
-        },
-        select: { id: true },
-      });
-      if (groups.length !== nextGroupIds.length) {
-        return reply.code(404).send({ error: "group_not_found" });
-      }
+    const currentGroupIds = existing.groupLinks.map((link) => link.groupId);
+    const requestedGroupIds =
+      body.groupIds !== undefined ? dedupeIds(body.groupIds) : undefined;
+    const addedGroupIds = (requestedGroupIds ?? []).filter((g) => !currentGroupIds.includes(g));
+    if (
+      addedGroupIds.length &&
+      !(await allGroupsAtLeast(app.prisma, addedGroupIds, req.userId, "editor"))
+    ) {
+      return reply.code(404).send({ error: "group_not_found" });
     }
 
-    const targetAccount =
-      body.accountId !== undefined
-        ? await assertAccountOwned(app.prisma, body.accountId, req.userId)
-        : existing.account;
+    const accountChanged = body.accountId !== undefined && body.accountId !== existing.accountId;
+    const targetAccount = accountChanged
+      ? await assertAccountWritable(app.prisma, body.accountId!, req.userId)
+      : existing.account;
     if (!targetAccount) return reply.code(404).send({ error: "account_not_found" });
+
+    // Links follow the account: leaving a shared account drops its space link,
+    // and the new account's space is always added.
+    let nextGroupIds: string[] | undefined = requestedGroupIds;
+    if (accountChanged) {
+      const base = (requestedGroupIds ?? currentGroupIds).filter(
+        (g) => g !== existing.account.groupId
+      );
+      nextGroupIds = withAccountSpace(base, targetAccount.groupId);
+    } else if (nextGroupIds !== undefined) {
+      nextGroupIds = withAccountSpace(nextGroupIds, targetAccount.groupId);
+    }
 
     const forcePaid = targetAccount.type === "credit_card";
     const effectiveStatus = forcePaid ? "paid" : body.status;
@@ -447,24 +467,29 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
 
   app.delete("/:id", async (req, reply) => {
     const { id } = TxIdParam.parse(req.params);
-    const existing = await app.prisma.transaction.findFirst({
-      where: { id, userId: req.userId },
-      include: {
-        account: {
-          select: { id: true, type: true, currency: true },
-        },
-      },
+    const accountSelect = {
+      select: { id: true, type: true, currency: true, userId: true, groupId: true },
+    } as const;
+    const existing = await app.prisma.transaction.findUnique({
+      where: { id },
+      include: { account: accountSelect },
     });
-    if (!existing) return reply.code(404).send({ error: "not_found" });
+    if (!existing || !(await canModifyTransaction(app.prisma, existing, req.userId))) {
+      return reply.code(404).send({ error: "not_found" });
+    }
 
     const linked = existing.linkedTransactionId
-      ? await app.prisma.transaction.findFirst({
-        where: { id: existing.linkedTransactionId, userId: req.userId },
-        include: { account: { select: { id: true, type: true, currency: true } } },
+      ? await app.prisma.transaction.findUnique({
+        where: { id: existing.linkedTransactionId },
+        include: { account: accountSelect },
       })
       : null;
     if (existing.linkedTransactionId && (!linked || linked.linkedTransactionId !== id)) {
       return reply.code(409).send({ error: "linked_transfer_incomplete" });
+    }
+    // Deleting a transfer also removes the other leg: the user must be allowed on both.
+    if (linked && !(await canModifyTransaction(app.prisma, linked, req.userId))) {
+      return reply.code(403).send({ error: "forbidden" });
     }
 
     const previousDelta = getBalanceDelta(
@@ -503,7 +528,7 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
 
     await app.prisma.$transaction(async (tx) => {
       await tx.transaction.deleteMany({
-        where: { id: { in: linked ? [id, linked.id] : [id] }, userId: req.userId },
+        where: { id: { in: linked ? [id, linked.id] : [id] } },
       });
       await applyBalanceDelta(tx, existing.account.id, previousDelta?.negated() ?? null);
       if (linked) {
@@ -535,7 +560,7 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
 
     const rows = await app.prisma.transaction.findMany({
       where: {
-        ...(requestedGroupIds.length ? {} : { userId: req.userId }),
+        ...(requestedGroupIds.length ? {} : personalTransactionWhere(req.userId)),
         ...(groupFilter || {}),
         transactionDate: { gte: start, lt: end },
       },
@@ -606,7 +631,7 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
 
     const upcoming = await app.prisma.transaction.findMany({
       where: {
-        ...(requestedGroupIds.length ? {} : { userId: req.userId }),
+        ...(requestedGroupIds.length ? {} : personalTransactionWhere(req.userId)),
         ...(groupFilter || {}),
         status: { in: ["pending", "scheduled"] },
         OR: [
@@ -626,7 +651,7 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
 
     const templates = await app.prisma.transaction.findMany({
       where: {
-        ...(requestedGroupIds.length ? {} : { userId: req.userId }),
+        ...(requestedGroupIds.length ? {} : personalTransactionWhere(req.userId)),
         ...(groupFilter || {}),
         isRecurring: true,
         recurringRule: { not: null },
@@ -650,7 +675,7 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
       templateIds.length > 0
         ? await app.prisma.transaction.findMany({
             where: {
-              ...(requestedGroupIds.length ? {} : { userId: req.userId }),
+              ...(requestedGroupIds.length ? {} : personalTransactionWhere(req.userId)),
               ...(groupFilter || {}),
               recurringParentId: { in: templateIds },
               transactionDate: { gte: now, lte: end },

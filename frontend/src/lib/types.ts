@@ -21,6 +21,10 @@ export type Account = {
   dueDay: number | null;
   dueMonthOffset: number | null;
   creditLimit: string | null;
+  /** Space that owns this shared account; null for personal accounts. */
+  groupId: string | null;
+  canWrite: boolean;
+  canManage: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -31,6 +35,8 @@ export type RecurringRule = "weekly" | "biweekly" | "monthly" | "yearly";
 
 export type Transaction = {
   id: string;
+  /** Who recorded it (relevant in shared spaces). */
+  userId?: string;
   accountId: string;
   categoryId: string | null;
   groupIds: string[];
@@ -64,15 +70,24 @@ export type Category = {
   parentId: string | null;
 };
 
+export type SpaceRole = "owner" | "admin" | "editor" | "viewer";
+export type InvitableRole = Exclude<SpaceRole, "owner">;
+export type SpaceKind = "household" | "business" | "other";
+
+/** A shared space (Hogar, Sodium, ...). Named TransactionGroup in the API. */
 export type TransactionGroup = {
   id: string;
   userId: string;
   ownerEmail: string;
   name: string;
   color: string;
+  kind: SpaceKind;
   createdAt: string;
   updatedAt: string;
-  role: "owner" | "member";
+  role: SpaceRole;
+  canWrite: boolean;
+  canManage: boolean;
+  accountCount: number;
   members: TransactionGroupMember[];
   pendingInvites: TransactionGroupInvite[];
 };
@@ -80,7 +95,7 @@ export type TransactionGroup = {
 export type TransactionGroupMember = {
   userId: string;
   email: string;
-  role: "owner" | "member";
+  role: SpaceRole;
   joinedAt: string;
 };
 
@@ -89,8 +104,10 @@ export type TransactionGroupInvite = {
   groupId: string;
   groupName: string;
   groupColor: string;
+  groupKind: SpaceKind;
   ownerEmail: string;
   email: string;
+  role: InvitableRole;
   invitedByEmail: string;
   status: string;
   createdAt: string;

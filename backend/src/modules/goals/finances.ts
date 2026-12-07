@@ -4,6 +4,7 @@ import { Decimal } from "../../lib/decimal.js";
 import { argentinaCalendarDay } from "../../lib/dates.js";
 import { monthAt, monthIndex, monthKey } from "./planning.js";
 import { getCurrentRate } from "../rates/service.js";
+import { personalTransactionWhere } from "../groups/access.js";
 
 type PaidTransaction = { type: string; status: string; transactionDate: Date; amountArs: { toString(): string }; amountUsd: { toString(): string } };
 
@@ -52,9 +53,9 @@ export const getGoalFinances = async (prisma: PrismaClient, redis: Redis, userId
   const start = new Date(`${monthAt(current - 6)}-01T00:00:00Z`);
   const end = new Date(`${monthAt(current)}-01T00:00:00Z`);
   const [rows, first, goals] = await Promise.all([
-    prisma.transaction.findMany({ where: { userId, status: "paid", type: { in: ["income", "expense"] }, transactionDate: { gte: start, lt: end } },
+    prisma.transaction.findMany({ where: { ...personalTransactionWhere(userId), status: "paid", type: { in: ["income", "expense"] }, transactionDate: { gte: start, lt: end } },
       select: { type: true, status: true, transactionDate: true, amountArs: true, amountUsd: true } }),
-    prisma.transaction.findFirst({ where: { userId, status: "paid", type: { in: ["income", "expense"] }, transactionDate: { lt: end } }, orderBy: { transactionDate: "asc" }, select: { transactionDate: true } }),
+    prisma.transaction.findFirst({ where: { ...personalTransactionWhere(userId), status: "paid", type: { in: ["income", "expense"] }, transactionDate: { lt: end } }, orderBy: { transactionDate: "asc" }, select: { transactionDate: true } }),
     prisma.savingsGoal.findMany({ where: { userId, status: "active" }, select: { currency: true, monthlyContribution: true } }),
   ]);
   const finances = summarizeFinances(rows, first?.transactionDate ?? null, now);

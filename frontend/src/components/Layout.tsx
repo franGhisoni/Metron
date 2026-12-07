@@ -2,6 +2,8 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import clsx from "clsx";
 import { useAuth } from "../lib/auth";
 import { useCurrencyStore } from "../lib/currency";
+import { useActiveSpace } from "../lib/space";
+import { SpaceSwitcher } from "./SpaceSwitcher";
 
 const NAV = [
   { to: "/", label: "Panel" },
@@ -17,14 +19,16 @@ export const Layout = () => {
   const { user, logout } = useAuth();
   const { displayCurrency, setDisplayCurrency } = useCurrencyStore();
   const location = useLocation();
-  const showQuickAdd = location.pathname !== "/transactions";
+  const { canWrite } = useActiveSpace();
+  const showQuickAdd = location.pathname !== "/transactions" && canWrite;
 
   return (
     <div className="flex min-h-full flex-col">
       <header className="sticky top-0 z-10 border-b border-slate-800 bg-slate-950/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-4">
             <span className="font-semibold tracking-tight text-brand-500">Metron</span>
+            <SpaceSwitcher />
             <nav className="hidden gap-4 sm:flex">
               {NAV.map((item) => (
                 <NavLink

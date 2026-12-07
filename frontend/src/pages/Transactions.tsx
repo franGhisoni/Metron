@@ -14,7 +14,9 @@ import {
 } from "../hooks/queries";
 import { getPreferredAmountFromDual, useCurrencyStore } from "../lib/currency";
 import { dateInputToIso, fmtDate, fmtMoney, localDateInputValue } from "../lib/money";
-import type { Transaction } from "../lib/types";
+import type { Account, Category, Transaction } from "../lib/types";
+import { useAuth } from "../lib/auth";
+import { ROLE_LABEL, useActiveSpace } from "../lib/space";
 
 const FormSchema = z.object({
   accountId: z.string().min(1, "requerido"),
@@ -92,11 +94,15 @@ export default function TransactionsPage() {
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const { displayCurrency } = useCurrencyStore();
 
+  const { user } = useAuth();
+  const { space, spaceId, canWrite } = useActiveSpace();
   const accountsQ = useAccounts();
-  const categoriesQ = useCategories();
+  const categoriesQ = useCategories(spaceId);
   const groupsQ = useGroups();
+  // In a space the list is always that space; group filters refine the personal view.
+  const listGroupIds = spaceId ? [spaceId] : filterGroupIds;
   const txQ = useTransactions(
-    { ...buildTransactionParams(listPreset, selectedMonth, filterTypes, filterCategoryIds, filterGroupIds),
+    { ...buildTransactionParams(listPreset, selectedMonth, filterTypes, filterCategoryIds, listGroupIds),
       search: debouncedSearch || undefined, status: filterStatus || undefined }
   );
   const createTx = useCreateTransaction();
@@ -122,12 +128,21 @@ export default function TransactionsPage() {
   const selectedAccountId = watch("accountId");
   const selectedCategoryId = watch("categoryId");
   const selectedGroupIds = watch("groupIds");
-  const selectedAccount = (accountsQ.data ?? []).find((account) => account.id === selectedAccountId);
+  // Personal scope: own accounts. Space scope: the space's shared accounts plus
+  // own accounts, for expenses paid out of pocket.
+  const formAccounts = (accountsQ.data ?? []).filter(
+    (account) => account.canWrite && (account.groupId === null || account.groupId === spaceId)
+  );
+  const selectedAccount = formAccounts.find((account) => account.id === selectedAccountId);
   const isCcAccount = selectedAccount?.type === "credit_card";
-  const eligibleTransferAccounts = (accountsQ.data ?? []).filter((account) => account.type !== "credit_card");
-  const filteredCats = (categoriesQ.data ?? []).filter(
+  const eligibleTransferAccounts = formAccounts.filter((account) => account.type !== "credit_card");
+  // Space views list every member's categories; only your own can be assigned.
+  const ownCategories = (categoriesQ.data ?? []).filter((category) => category.userId === user?.id);
+  const filteredCats = ownCategories.filter(
     (category) => currentType === "transfer" || category.type === currentType
   );
+  const taggableGroups = (groupsQ.data ?? []).filter((group) => group.canWrite);
+  const memberEmails = new Map((space?.members ?? []).map((member) => [member.userId, member.email] as const));
   const isSubmitting = createTx.isPending || updateTx.isPending;
 
   useEffect(() => {
@@ -145,11 +160,11 @@ export default function TransactionsPage() {
 
   useEffect(() => {
     if (accountsQ.isLoading || !selectedAccountId) return;
-    const accountExists = (accountsQ.data ?? []).some((account) => account.id === selectedAccountId);
+    const accountExists = formAccounts.some((account) => account.id === selectedAccountId);
     if (!accountExists) {
       setValue("accountId", "");
     }
-  }, [accountsQ.data, accountsQ.isLoading, selectedAccountId, setValue]);
+  }, [accountsQ.isLoading, formAccounts, selectedAccountId, setValue]);
 
   useEffect(() => {
     if (currentType === "transfer" && isCcAccount) setValue("accountId", "");
@@ -204,7 +219,8 @@ export default function TransactionsPage() {
 
   const onSubmit = async (data: FormIn) => {
     const effectiveStatus = formMode === "quick" || isCcAccount || data.type === "transfer" ? "paid" : data.status;
-    const normalizedGroupIds = dedupeIds(data.groupIds);
+    // A movement recorded inside a space always belongs to it.
+    const normalizedGroupIds = dedupeIds(spaceId ? [...data.groupIds, spaceId] : data.groupIds);
     const nextQuickDraft: StoredQuickDraft = {
       accountId: data.accountId,
       destinationAccountId: data.type === "transfer" ? data.destinationAccountId : undefined,
@@ -323,6 +339,7 @@ export default function TransactionsPage() {
   const catMap = Object.fromEntries((categoriesQ.data ?? []).map((category) => [category.id, category]));
   const groupMap = Object.fromEntries((groupsQ.data ?? []).map((group) => [group.id, group]));
   const txItems = txQ.data?.items ?? [];
+  const categoryFilterOptions = groupCategoriesByName(categoriesQ.data ?? []);
   const deleteTransaction = async (transaction: Transaction) => {
     const message = transaction.linkedTransactionId
       ? "¿Eliminar las dos partes de esta transferencia o pago de tarjeta? Los saldos se corregirán."
@@ -343,12 +360,19 @@ export default function TransactionsPage() {
       <div>
         <h1 className="text-2xl font-semibold">Movimientos</h1>
         <p className="mt-1 text-sm text-slate-400">
-          Carga rapida para el dia a dia, grupos para separar proyectos y una lista mas flexible
-          para revisar lo que te importa.
+          {space
+            ? `Espacio ${space.name} · tu rol: ${ROLE_LABEL[space.role]}. Se listan los movimientos de todos sus miembros.`
+            : "Tus movimientos personales. Etiquetalos con un espacio para compartirlos."}
         </p>
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      {!canWrite && (
+        <div className="rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3 text-sm text-slate-400">
+          En {space?.name} solo podés ver. Pedile a un admin que te dé permiso de carga.
+        </div>
+      )}
+
+      <div className={canWrite ? "rounded-xl border border-slate-800 bg-slate-900 p-4" : "hidden"}>
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="text-xs uppercase tracking-wide text-slate-400">
@@ -409,9 +433,9 @@ export default function TransactionsPage() {
                 className={selectCls}
               >
                 <option value="">-</option>
-                {(currentType === "transfer" ? eligibleTransferAccounts : accountsQ.data ?? []).map((account) => (
+                {(currentType === "transfer" ? eligibleTransferAccounts : formAccounts).map((account) => (
                   <option key={account.id} value={account.id}>
-                    {account.name} ({account.currency})
+                    {accountOptionLabel(account, spaceId)}
                   </option>
                 ))}
               </select>
@@ -477,14 +501,15 @@ export default function TransactionsPage() {
 
           <Field label="Grupos">
             <ChecklistGrid
-              emptyLabel="Todavia no tenes grupos. Podes crearlos desde Ajustes."
-              options={(groupsQ.data ?? []).map((group) => ({
+              emptyLabel="Todavia no tenes espacios. Podes crearlos desde Ajustes."
+              options={taggableGroups.map((group) => ({
                 value: group.id,
                 label: group.name,
                 tone: group.color,
-                checked: selectedGroupIds.includes(group.id),
+                checked: selectedGroupIds.includes(group.id) || group.id === spaceId,
               }))}
               onToggle={(groupId) => {
+                if (groupId === spaceId) return;
                 setPrefillNote(null);
                 setValue("groupIds", toggleValue(selectedGroupIds, groupId));
               }}
@@ -643,17 +668,25 @@ export default function TransactionsPage() {
             <ChecklistPanel
               label="Categorias"
               helper="Sirve para mezclar varios frentes del mismo analisis."
-              options={(categoriesQ.data ?? []).map((category) => ({
-                value: category.id,
-                label: `${category.icon} ${category.name}`,
-                checked: filterCategoryIds.includes(category.id),
-                tone: category.color,
+              options={categoryFilterOptions.map((option) => ({
+                value: option.key,
+                label: option.label,
+                checked: option.ids.every((id) => filterCategoryIds.includes(id)),
+                tone: option.color,
               }))}
-              onToggle={(value) => setFilterCategoryIds((prev) => toggleValue(prev, value))}
+              onToggle={(key) => {
+                // One option per name: in a space it covers every member's category.
+                const ids = categoryFilterOptions.find((option) => option.key === key)?.ids ?? [];
+                setFilterCategoryIds((prev) =>
+                  ids.every((id) => prev.includes(id))
+                    ? prev.filter((id) => !ids.includes(id))
+                    : dedupeIds([...prev, ...ids])
+                );
+              }}
               onClear={() => setFilterCategoryIds([])}
             />
 
-            <ChecklistPanel
+            {!spaceId && <ChecklistPanel
               label="Grupos"
               helper="Ideal para emprendimientos, clientes o unidades de negocio."
               options={(groupsQ.data ?? []).map((group) => ({
@@ -665,7 +698,7 @@ export default function TransactionsPage() {
               emptyLabel="Todavia no hay grupos cargados."
               onToggle={(value) => setFilterGroupIds((prev) => toggleValue(prev, value))}
               onClear={() => setFilterGroupIds([])}
-            />
+            />}
 
             <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
               <div className="mb-2 flex items-center justify-between">
@@ -702,12 +735,11 @@ export default function TransactionsPage() {
                     {filterTypes.map((type) => (
                       <FilterChip key={type} label={labelForType(type)} />
                     ))}
-                    {filterCategoryIds.map((categoryId) => (
-                      <FilterChip
-                        key={categoryId}
-                        label={catMap[categoryId] ? `${catMap[categoryId].icon} ${catMap[categoryId].name}` : "Categoria"}
-                      />
-                    ))}
+                    {categoryFilterOptions
+                      .filter((option) => option.ids.some((id) => filterCategoryIds.includes(id)))
+                      .map((option) => (
+                        <FilterChip key={option.key} label={option.label} />
+                      ))}
                     {filterGroupIds.map((groupId) => (
                       <FilterChip
                         key={groupId}
@@ -788,6 +820,11 @@ export default function TransactionsPage() {
               <tbody>
                 {txItems.map((transaction) => {
                   const account = accMap[transaction.accountId];
+                  const editable = canEditTransaction(transaction, account, user?.id);
+                  const recordedBy =
+                    space && transaction.userId && transaction.userId !== user?.id
+                      ? memberEmails.get(transaction.userId) ?? "otro miembro"
+                      : null;
                   const category = transaction.categoryId ? catMap[transaction.categoryId] : null;
                   const sign =
                     transaction.type === "expense"
@@ -822,6 +859,11 @@ export default function TransactionsPage() {
                           </span>
                         )}
                         {transaction.description ?? "-"}
+                        {recordedBy && (
+                          <span className="ml-2 rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
+                            {recordedBy.split("@")[0]}
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-2">
                         {category ? (
@@ -847,7 +889,7 @@ export default function TransactionsPage() {
                           )}
                         </div>
                       </td>
-                      <td className="px-3 py-2 text-slate-400">{account?.name ?? "?"}</td>
+                      <td className="px-3 py-2 text-slate-400">{account?.name ?? "Cuenta de otro miembro"}</td>
                       <td
                         className={
                           "px-3 py-2 text-right font-medium " +
@@ -872,19 +914,21 @@ export default function TransactionsPage() {
                       </td>
                       <td className="px-3 py-2 text-right">
                         <div className="flex justify-end gap-3">
-                          {transaction.type !== "transfer" && (
-                            <>
-                              <button type="button" onClick={() => editTransaction(transaction)} className="text-xs text-slate-300 hover:text-white">Editar</button>
-                              <button type="button" onClick={() => repeatTransaction(transaction)} className="text-xs text-slate-400 hover:text-brand-300">Repetir</button>
-                            </>
+                          {transaction.type !== "transfer" && editable && (
+                            <button type="button" onClick={() => editTransaction(transaction)} className="text-xs text-slate-300 hover:text-white">Editar</button>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => void deleteTransaction(transaction)}
-                            className="text-xs text-slate-500 hover:text-rose-400"
-                          >
-                            Eliminar
-                          </button>
+                          {transaction.type !== "transfer" && canWrite && (
+                            <button type="button" onClick={() => repeatTransaction(transaction)} className="text-xs text-slate-400 hover:text-brand-300">Repetir</button>
+                          )}
+                          {editable && (
+                            <button
+                              type="button"
+                              onClick={() => void deleteTransaction(transaction)}
+                              className="text-xs text-slate-500 hover:text-rose-400"
+                            >
+                              Eliminar
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1295,4 +1339,29 @@ function getErrorMessage(error: unknown, fallback: string) {
     return message.replaceAll("_", " ");
   }
   return fallback;
+}
+
+/** Mirrors the API rule: personal = its owner; shared = admins, or the editor who recorded it. */
+function canEditTransaction(transaction: Transaction, account: Account | undefined, userId?: string) {
+  if (!account || !userId) return false;
+  const mine = !transaction.userId || transaction.userId === userId;
+  if (account.groupId === null) return mine;
+  return account.canManage || (account.canWrite && mine);
+}
+
+function accountOptionLabel(account: Account, spaceId: string | null) {
+  const base = `${account.name} (${account.currency})`;
+  if (!spaceId) return base;
+  return account.groupId === spaceId ? `${base} · compartida` : `${base} · personal`;
+}
+
+function groupCategoriesByName(categories: Category[]) {
+  const byName = new Map<string, { key: string; label: string; color: string; ids: string[] }>();
+  for (const category of categories) {
+    const key = `${category.type}:${category.name.trim().toLocaleLowerCase("es")}`;
+    const existing = byName.get(key);
+    if (existing) existing.ids.push(category.id);
+    else byName.set(key, { key, label: `${category.icon} ${category.name}`, color: category.color, ids: [category.id] });
+  }
+  return [...byName.values()];
 }

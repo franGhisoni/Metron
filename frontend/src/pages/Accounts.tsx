@@ -12,6 +12,7 @@ import {
   usePayCreditCard,
   useRates,
 } from "../hooks/queries";
+import { useActiveSpace } from "../lib/space";
 import { convertStoredAmount, useCurrencyStore } from "../lib/currency";
 import { dateInputToIso, fmtDate, fmtMoney, localDateInputValue } from "../lib/money";
 import type { Account } from "../lib/types";
@@ -60,6 +61,15 @@ type FormIn = z.infer<typeof FormSchema>;
 
 export default function AccountsPage() {
   const accountsQ = useAccounts();
+  const { space, spaceId, canManage } = useActiveSpace();
+  // Personal scope lists own accounts; a space lists its shared accounts.
+  const accounts = (accountsQ.data ?? []).filter((account) =>
+    spaceId ? account.groupId === spaceId : account.groupId === null
+  );
+  // Card payments can come from any account you can write on in this scope.
+  const paymentSources = (accountsQ.data ?? []).filter(
+    (account) => account.canWrite && (account.groupId === null || account.groupId === spaceId)
+  );
   const ratesQ = useRates();
   const createAcc = useCreateAccount();
   const updateAcc = useUpdateAccount();
@@ -89,7 +99,7 @@ export default function AccountsPage() {
       if (editingAccount) {
         await updateAcc.mutateAsync({ id: editingAccount.id, name: data.name, ...cardFields });
       } else {
-        await createAcc.mutateAsync({ name: data.name, type: data.type, currency: data.currency, balance: data.balance, ...cardFields });
+        await createAcc.mutateAsync({ name: data.name, type: data.type, currency: data.currency, balance: data.balance, groupId: spaceId, ...cardFields });
       }
       reset();
       setEditingAccount(null);
@@ -123,21 +133,28 @@ export default function AccountsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Cuentas</h1>
-        <button
+        <div>
+          <h1 className="text-2xl font-semibold">Cuentas</h1>
+          <p className="mt-1 text-sm text-slate-400">
+            {space
+              ? `Cuentas compartidas de ${space.name}. ${canManage ? "Las que crees acá las ven todos sus miembros." : "Solo los admins pueden crearlas o editarlas."}`
+              : "Tus cuentas personales. Nadie más las ve, salvo los movimientos que etiquetes en un espacio."}
+          </p>
+        </div>
+        {canManage && <button
           onClick={() => { setShowForm(!showForm); setEditingAccount(null); reset(); setError(null); }}
           className="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
         >
-          {showForm ? "Cancelar" : "+ Nueva"}
-        </button>
+          {showForm ? "Cancelar" : space ? "+ Cuenta compartida" : "+ Nueva"}
+        </button>}
       </div>
 
       {error && <div role="alert" className="rounded-md border border-rose-800 bg-rose-950/40 p-3 text-sm text-rose-300">{error}</div>}
       {accountsQ.isError && <p role="alert" className="text-sm text-rose-300">No pudimos cargar las cuentas. <button className="underline" onClick={() => void accountsQ.refetch()}>Reintentar</button></p>}
-      {accountsQ.data && <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      {accountsQ.data && accounts.length > 0 && <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
         <h2 className="text-sm font-semibold">Dinero disponible para el día a día</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">{(["ARS", "USD"] as const).map((currency) => {
-          const liquid = accountsQ.data.filter((account) => account.currency === currency && ["cash", "checking", "savings"].includes(account.type))
+          const liquid = accounts.filter((account) => account.currency === currency && ["cash", "checking", "savings"].includes(account.type))
             .reduce((sum, account) => sum.plus(account.balance), new Decimal(0));
           return <div key={currency}><p className="text-xs text-slate-400">Saldo líquido en {currency}</p><p className={`mt-1 text-xl font-semibold ${liquid.lt(0) ? "text-rose-300" : ""}`}>{fmtMoney(liquid, currency)}</p></div>;
         })}</div>
@@ -207,20 +224,22 @@ export default function AccountsPage() {
       )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {(accountsQ.data ?? []).map((a) => (
+        {accounts.map((a) => (
           <AccountCard
             key={a.id}
             account={a}
-            allAccounts={accountsQ.data ?? []}
+            allAccounts={paymentSources}
             blueRate={ratesQ.data?.rates.blue ?? null}
             displayCurrency={displayCurrency}
-            onEdit={() => startEdit(a)}
-            onDelete={() => void deleteAccount(a)}
+            onEdit={a.canManage ? () => startEdit(a) : undefined}
+            onDelete={a.canManage ? () => void deleteAccount(a) : undefined}
           />
         ))}
-        {accountsQ.data?.length === 0 && (
+        {accountsQ.data && accounts.length === 0 && (
           <div className="rounded-xl border border-dashed border-slate-700 p-6 text-center text-slate-500">
-            Aún no agregaste cuentas.
+            {space
+              ? `${space.name} todavía no tiene cuentas compartidas. Los gastos que paguen de su bolsillo se cargan desde sus cuentas personales etiquetados en el espacio.`
+              : "Aún no agregaste cuentas."}
           </div>
         )}
       </div>
@@ -240,8 +259,8 @@ const AccountCard = ({
   allAccounts: Account[];
   blueRate: string | null;
   displayCurrency: "ARS" | "USD";
-  onEdit: () => void;
-  onDelete: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }) => {
   const ccQ = useCreditCardStatus(account.type === "credit_card" ? account.id : null);
   const [payOpen, setPayOpen] = useState(false);
@@ -259,8 +278,8 @@ const AccountCard = ({
           <div className="text-lg font-semibold">{account.name}</div>
         </div>
         <div className="flex gap-3">
-          <button onClick={onEdit} className="text-xs text-slate-300 hover:text-white">Editar</button>
-          <button onClick={onDelete} className="text-xs text-slate-500 hover:text-rose-400">Eliminar</button>
+          {onEdit && <button onClick={onEdit} className="text-xs text-slate-300 hover:text-white">Editar</button>}
+          {onDelete && <button onClick={onDelete} className="text-xs text-slate-500 hover:text-rose-400">Eliminar</button>}
         </div>
       </div>
       <div className="mt-3 text-2xl font-semibold">
@@ -306,7 +325,7 @@ const AccountCard = ({
           ) : (
             <div className="text-slate-500">Cargando estado de tarjeta…</div>
           )}
-          <div className="pt-2">
+          <div className={account.canWrite ? "pt-2" : "hidden"}>
             <button
               onClick={() => setPayOpen(true)}
               className="w-full rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500"

@@ -7,6 +7,7 @@ type TransactionWithGroups = Transaction & {
 
 export const serializeTransaction = (t: TransactionWithGroups) => ({
   id: t.id,
+  userId: t.userId,
   accountId: t.accountId,
   categoryId: t.categoryId,
   groupIds: t.groupLinks?.map((link) => link.groupId) ?? [],

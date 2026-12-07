@@ -17,6 +17,7 @@ import type {
   Transaction,
   TransactionGroup,
   TransactionGroupInvite,
+  InvitableRole,
 } from "../lib/types";
 
 export const useAccounts = () =>
@@ -25,10 +26,15 @@ export const useAccounts = () =>
     queryFn: async () => (await api.get<Account[]>("/api/accounts")).data,
   });
 
-export const useCategories = () =>
+export const useCategories = (groupId?: string | null) =>
   useQuery({
-    queryKey: ["categories"],
-    queryFn: async () => (await api.get<Category[]>("/api/categories")).data,
+    queryKey: groupId ? ["categories", { groupId }] : ["categories"],
+    queryFn: async () =>
+      (
+        await api.get<Category[]>(
+          groupId ? `/api/categories?groupId=${encodeURIComponent(groupId)}` : "/api/categories"
+        )
+      ).data,
   });
 
 export const useGroups = () =>
@@ -373,8 +379,17 @@ export const useDeleteGroup = () => {
 export const useInviteGroupMember = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ groupId, email }: { groupId: string; email: string }) =>
-      (await api.post<TransactionGroupInvite>(`/api/groups/${groupId}/invites`, { email })).data,
+    mutationFn: async ({
+      groupId,
+      email,
+      role,
+    }: {
+      groupId: string;
+      email: string;
+      role: InvitableRole;
+    }) =>
+      (await api.post<TransactionGroupInvite>(`/api/groups/${groupId}/invites`, { email, role }))
+        .data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["groups"] });
     },
@@ -386,10 +401,38 @@ export const useAcceptGroupInvite = () => {
   return useMutation({
     mutationFn: async (inviteId: string) =>
       (await api.post<TransactionGroup>(`/api/groups/invites/${inviteId}/accept`)).data,
+    // Joining a space changes which accounts and movements are visible.
+    onSuccess: () => void qc.invalidateQueries(),
+  });
+};
+
+export const useUpdateSpaceMember = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      groupId,
+      userId,
+      role,
+    }: {
+      groupId: string;
+      userId: string;
+      role: InvitableRole;
+    }) =>
+      (await api.patch<TransactionGroup>(`/api/groups/${groupId}/members/${userId}`, { role }))
+        .data,
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["groups"] });
-      void qc.invalidateQueries({ queryKey: ["groups", "invites", "pending"] });
     },
+  });
+};
+
+export const useRemoveSpaceMember = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ groupId, userId }: { groupId: string; userId: string }) => {
+      await api.delete(`/api/groups/${groupId}/members/${userId}`);
+    },
+    onSuccess: () => void qc.invalidateQueries(),
   });
 };
 
