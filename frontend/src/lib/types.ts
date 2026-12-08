@@ -312,3 +312,50 @@ export type InvestmentSummary = {
     value: DualAmount;
   }>;
 };
+
+export type BudgetItem = {
+  id: string;
+  categoryId: string;
+  categoryName: string;
+  color: string;
+  icon: string;
+  amount: string;
+  currency: Currency;
+  /** Paid this month. */
+  spent: DualAmount;
+  /** Pending or scheduled this month. */
+  committed: DualAmount;
+  /** Monthly average of the 3 previous months. */
+  average: DualAmount;
+};
+
+export type UnbudgetedCategory = Omit<BudgetItem, "id" | "amount" | "currency">;
+
+export type BudgetMonth = {
+  year: number;
+  month: number;
+  /** 0..1 share of the month already gone. */
+  monthElapsed: number;
+  items: BudgetItem[];
+  unbudgeted: UnbudgetedCategory[];
+  canEdit: boolean;
+};
+
+export type CardCalendarEvent = {
+  accountId: string;
+  accountName: string;
+  currency: Currency;
+  closeDate: string;
+  dueDate: string;
+  closeInRange: boolean;
+  dueInRange: boolean;
+  statement: DualAmount;
+  paid: DualAmount;
+};
+
+export type CalendarRange = {
+  from: string;
+  to: string;
+  items: Transaction[];
+  cards: CardCalendarEvent[];
+};

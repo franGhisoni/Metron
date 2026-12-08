@@ -28,7 +28,7 @@ const dateInMonth = (year: number, monthIndex: number, day: number): Date => {
   ));
 };
 
-const cycle = (year: number, monthIndex: number, closingDay: number, rule: DueRule) => {
+export const creditCardCycle = (year: number, monthIndex: number, closingDay: number, rule: DueRule) => {
   const close = dateInMonth(year, monthIndex, closingDay);
   let due = rule.dueDay !== null && rule.dueMonthOffset !== null
     ? dateInMonth(year, monthIndex + rule.dueMonthOffset, rule.dueDay)
@@ -48,7 +48,7 @@ export const computeCreditCardStatus = (
   const y = t.getUTCFullYear();
   const m = t.getUTCMonth();
   const candidates = Array.from({ length: 7 }, (_, index) =>
-    cycle(y, m + index - 3, closingDay, rule)
+    creditCardCycle(y, m + index - 3, closingDay, rule)
   );
   const currentIndex = candidates.findIndex((item) => item.due >= t);
   if (currentIndex < 1 || currentIndex >= candidates.length - 1) {

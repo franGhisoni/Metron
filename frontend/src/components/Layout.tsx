@@ -12,6 +12,7 @@ const NAV = [
   { to: "/", label: "Panel" },
   { to: "/reports", label: "Reportes" },
   { to: "/transactions", label: "Movimientos" },
+  { to: "/plan", label: "Plan" },
   { to: "/accounts", label: "Cuentas" },
   { to: "/goals", label: "Metas" },
   { to: "/investments", label: "Inversiones" },
@@ -111,8 +112,8 @@ const NavItem = ({
     end={to === "/"}
     className={({ isActive }) =>
       clsx(
-        "relative shrink-0 rounded-xl px-3 transition-colors",
-        compact ? "py-1.5 text-xs" : "py-1.5 text-sm",
+        "relative shrink-0 rounded-xl transition-colors",
+        compact ? "px-3 py-1.5 text-xs" : "px-2.5 py-1.5 text-[13px] xl:px-3 xl:text-sm",
         isActive ? "text-white" : "text-slate-400 hover:text-slate-200"
       )
     }

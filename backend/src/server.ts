@@ -25,6 +25,7 @@ import whatsappRoutes from "./modules/webhooks/whatsapp.js";
 import { startRateFetchJob } from "./modules/rates/job.js";
 import { startRecurringJob } from "./modules/transactions/recurringJob.js";
 import integrationRoutes from "./modules/integrations/routes.js";
+import budgetRoutes from "./modules/budgets/routes.js";
 import { startIntegrationSyncJob } from "./modules/integrations/job.js";
 
 const buildServer = async () => {
@@ -68,6 +69,7 @@ const buildServer = async () => {
   await app.register(investmentRoutes, { prefix: "/api/investments" });
   await app.register(rateRoutes, { prefix: "/api/rates" });
   await app.register(reportRoutes, { prefix: "/api/reports" });
+  await app.register(budgetRoutes, { prefix: "/api/budgets" });
   await app.register(integrationRoutes, { prefix: "/api/integrations" });
   await app.register(whatsappRoutes, { prefix: "/api/webhooks" });
 

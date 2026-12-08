@@ -11,6 +11,7 @@ import AccountsPage from "./pages/Accounts";
 import GoalsPage from "./pages/Goals";
 import InvestmentsPage from "./pages/Investments";
 import SettingsPage from "./pages/Settings";
+import PlanPage from "./pages/Plan";
 
 export default function App() {
   const { loading } = useAuth();
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/" element={<DashboardPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/transactions" element={<TransactionsPage />} />
+          <Route path="/plan" element={<PlanPage />} />
           <Route path="/accounts" element={<AccountsPage />} />
           <Route path="/goals" element={<GoalsPage />} />
           <Route path="/investments" element={<InvestmentsPage />} />

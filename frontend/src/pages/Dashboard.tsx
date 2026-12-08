@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import FinancialCapacity from "../components/FinancialCapacity";
+import { Link } from "react-router-dom";
+import { BudgetsGlance } from "../components/plan/BudgetsGlance";
 import { Area, AreaChart, ResponsiveContainer } from "recharts";
 import { CountUp, ProgressBar, Reveal, Stagger } from "../components/ui/motion";
 import Decimal from "decimal.js";
@@ -164,6 +166,10 @@ export default function DashboardPage() {
         </Reveal>
       </section>
 
+      <Reveal>
+        <BudgetsGlance />
+      </Reveal>
+
       {!isGroupScoped && (
         <Reveal>
           <FinancialCapacity showLink />
@@ -201,6 +207,11 @@ export default function DashboardPage() {
           title="Próximos 30 días"
           subtitle="Cobros y pagos pendientes o programados."
           className="h-full"
+          action={
+            <Link to="/plan?vista=calendario" className="shrink-0 text-xs text-brand-300 hover:text-brand-200">
+              Calendario
+            </Link>
+          }
         >
           <div className="mb-4 grid gap-3 sm:grid-cols-2">
             <MiniStat

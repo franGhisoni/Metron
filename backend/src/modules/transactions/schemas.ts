@@ -117,6 +117,12 @@ export const SummaryQuery = z.object({
   groupIds: QueryStringList,
 });
 
+export const CalendarQuery = z.object({
+  from: z.string().datetime(),
+  to: z.string().datetime(),
+  groupIds: QueryStringList,
+});
+
 export const CashflowForecastQuery = z.object({
   days: z.coerce.number().int().positive().max(365).default(30),
   groupIds: QueryStringList,

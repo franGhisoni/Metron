@@ -19,6 +19,8 @@ import type {
   TransactionGroupInvite,
   InvitableRole,
   SpaceIntegration,
+  BudgetMonth,
+  CalendarRange,
 } from "../lib/types";
 
 export const useAccounts = () =>
@@ -646,3 +648,46 @@ export const useDeleteIntegration = () => {
     onSuccess: () => void qc.invalidateQueries(),
   });
 };
+
+export const useBudgets = (year: number, month: number, params?: GroupScopedParams) =>
+  useQuery({
+    queryKey: ["reports", "budgets", year, month, params],
+    queryFn: async () => {
+      const usp = new URLSearchParams({ year: String(year), month: String(month) });
+      appendGroupIds(usp, params?.groupIds);
+      return (await api.get<BudgetMonth>(`/api/budgets?${usp.toString()}`)).data;
+    },
+  });
+
+export const useSaveBudget = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: {
+      categoryId: string;
+      amount: string;
+      currency: "ARS" | "USD";
+      groupId: string | null;
+    }) => (await api.put<{ id: string }>("/api/budgets", body)).data,
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["reports", "budgets"] }),
+  });
+};
+
+export const useDeleteBudget = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/api/budgets/${id}`);
+    },
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["reports", "budgets"] }),
+  });
+};
+
+export const useCalendar = (from: string, to: string, params?: GroupScopedParams) =>
+  useQuery({
+    queryKey: ["reports", "calendar", from, to, params],
+    queryFn: async () => {
+      const usp = new URLSearchParams({ from, to });
+      appendGroupIds(usp, params?.groupIds);
+      return (await api.get<CalendarRange>(`/api/transactions/calendar?${usp.toString()}`)).data;
+    },
+  });

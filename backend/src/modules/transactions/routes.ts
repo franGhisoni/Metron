@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from "fastify";
 import { Prisma } from "@prisma/client";
 import {
+  CalendarQuery,
   CashflowForecastQuery,
   CreateTransactionBody,
   ListTransactionsQuery,
@@ -18,10 +19,13 @@ import {
   accessibleGroupWhere,
   allGroupsAtLeast,
   canModifyTransaction,
+  personalAccountWhere,
   personalTransactionWhere,
   withAccountSpace,
 } from "../groups/access.js";
 import { Decimal, toPrismaDecimal } from "../../lib/decimal.js";
+import { creditCardCycle } from "../accounts/creditCard.js";
+import { startOfUtcDay } from "../../lib/dates.js";
 
 const transactionRoutes: FastifyPluginAsync = async (app) => {
   app.addHook("onRequest", app.authenticate);
@@ -740,6 +744,168 @@ const transactionRoutes: FastifyPluginAsync = async (app) => {
       from: now.toISOString(),
       to: end.toISOString(),
       items,
+    };
+  });
+
+  // Calendar of a date range: movements (by due date when set), recurring
+  // occurrences not generated yet, and credit card closings and due dates.
+  app.get("/calendar", async (req, reply) => {
+    const q = CalendarQuery.parse(req.query);
+    const from = new Date(q.from);
+    const to = new Date(q.to);
+    if (!(to > from) || to.getTime() - from.getTime() > 62 * 24 * 60 * 60 * 1000) {
+      return reply.code(400).send({ error: "invalid_range" });
+    }
+    const requestedGroupIds = dedupeIds(q.groupIds);
+    const groupFilter = await buildAccessibleGroupFilter(app, req.userId, requestedGroupIds);
+    if (groupFilter === false) return { from: q.from, to: q.to, items: [], cards: [] };
+
+    const scope: Prisma.TransactionWhereInput = {
+      ...(requestedGroupIds.length ? {} : personalTransactionWhere(req.userId)),
+      ...(groupFilter || {}),
+    };
+
+    const rows = await app.prisma.transaction.findMany({
+      where: {
+        ...scope,
+        // Only the outgoing side of a transfer. (NOT {in} would also drop nulls.)
+        AND: [
+          { OR: [{ transferDirection: null }, { transferDirection: "out" }] },
+          {
+            OR: [
+              { dueDate: { gte: from, lte: to } },
+              { dueDate: null, transactionDate: { gte: from, lte: to } },
+            ],
+          },
+        ],
+      },
+      include: { groupLinks: { select: { groupId: true } } },
+      orderBy: [{ transactionDate: "asc" }, { id: "asc" }],
+      take: 2000,
+    });
+
+    const now = new Date();
+    const virtualFrom = from > now ? from : now;
+    const templates =
+      to > virtualFrom
+        ? await app.prisma.transaction.findMany({
+            where: { ...scope, isRecurring: true, recurringRule: { not: null } },
+            include: {
+              groupLinks: { select: { groupId: true } },
+              recurringChildren: {
+                orderBy: { transactionDate: "desc" },
+                take: 1,
+                select: { transactionDate: true },
+              },
+            },
+          })
+        : [];
+    const generated = templates.length
+      ? await app.prisma.transaction.findMany({
+          where: {
+            recurringParentId: { in: templates.map((t) => t.id) },
+            transactionDate: { gte: virtualFrom, lte: to },
+          },
+          select: { recurringParentId: true, transactionDate: true },
+        })
+      : [];
+    const generatedKeys = new Set(
+      generated.map((row) => `${row.recurringParentId}:${row.transactionDate.toISOString()}`)
+    );
+    const virtual = templates.flatMap((template) => {
+      if (!template.recurringRule) return [];
+      const out: ReturnType<typeof serializeVirtualRecurring>[] = [];
+      const anchor = template.recurringChildren[0]?.transactionDate ?? template.transactionDate;
+      let cursor = nextRecurringOnOrAfter(anchor, template.recurringRule, virtualFrom);
+      let guard = 0;
+      while (cursor <= to && guard < 120) {
+        if (!generatedKeys.has(`${template.id}:${cursor.toISOString()}`)) {
+          out.push(serializeVirtualRecurring(template, cursor));
+        }
+        cursor = advanceRecurringDate(cursor, template.recurringRule);
+        guard += 1;
+      }
+      return out;
+    });
+
+    // Credit cards of the scope: personal cards, or the space's shared cards.
+    const cardAccounts = await app.prisma.account.findMany({
+      where: {
+        type: "credit_card",
+        closingDay: { not: null },
+        ...(requestedGroupIds.length
+          ? { groupId: { in: requestedGroupIds } }
+          : personalAccountWhere(req.userId)),
+      },
+    });
+    const cards = [];
+    for (const card of cardAccounts) {
+      if (card.closingDay == null || (card.dueDay == null && card.dueDaysAfterClosing == null)) continue;
+      const rule = {
+        dueDay: card.dueDay,
+        dueMonthOffset: card.dueMonthOffset,
+        dueDaysAfterClosing: card.dueDaysAfterClosing,
+      };
+      const firstMonth = from.getUTCFullYear() * 12 + from.getUTCMonth() - 2;
+      const lastMonth = to.getUTCFullYear() * 12 + to.getUTCMonth() + 1;
+      const cycles = [];
+      for (let ym = firstMonth - 1; ym <= lastMonth; ym += 1) {
+        cycles.push(creditCardCycle(Math.floor(ym / 12), ym % 12, card.closingDay, rule));
+      }
+      const txs = await app.prisma.transaction.findMany({
+        where: {
+          accountId: card.id,
+          type: { in: ["expense", "transfer"] },
+          transactionDate: { gt: cycles[0]!.close, lte: cycles[cycles.length - 1]!.due },
+        },
+        select: {
+          type: true,
+          transferDirection: true,
+          currency: true,
+          amountArs: true,
+          amountUsd: true,
+          transactionDate: true,
+        },
+      });
+      for (let i = 1; i < cycles.length; i += 1) {
+        const prev = cycles[i - 1]!;
+        const cyc = cycles[i]!;
+        const closeIn = cyc.close >= from && cyc.close <= to;
+        const dueIn = cyc.due >= from && cyc.due <= to;
+        if (!closeIn && !dueIn) continue;
+        const statement = { ars: new Decimal(0), usd: new Decimal(0) };
+        const paid = { ars: new Decimal(0), usd: new Decimal(0) };
+        for (const tx of txs) {
+          const day = startOfUtcDay(tx.transactionDate);
+          const isArs = tx.currency === "ARS";
+          const amount = new Decimal((isArs ? tx.amountArs : tx.amountUsd).toString());
+          if (tx.type === "expense" && day > prev.close && day <= cyc.close) {
+            if (isArs) statement.ars = statement.ars.plus(amount);
+            else statement.usd = statement.usd.plus(amount);
+          } else if (tx.type === "transfer" && tx.transferDirection === "in" && day > prev.due && day <= cyc.due) {
+            if (isArs) paid.ars = paid.ars.plus(amount);
+            else paid.usd = paid.usd.plus(amount);
+          }
+        }
+        cards.push({
+          accountId: card.id,
+          accountName: card.name,
+          currency: card.currency,
+          closeDate: cyc.close.toISOString(),
+          dueDate: cyc.due.toISOString(),
+          closeInRange: closeIn,
+          dueInRange: dueIn,
+          statement: { ars: statement.ars.toString(), usd: statement.usd.toString() },
+          paid: { ars: paid.ars.toString(), usd: paid.usd.toString() },
+        });
+      }
+    }
+
+    return {
+      from: q.from,
+      to: q.to,
+      items: [...rows.map(serializeTransaction), ...virtual],
+      cards,
     };
   });
 };

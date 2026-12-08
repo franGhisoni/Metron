@@ -57,6 +57,7 @@ model User {
   monthlySummaries            MonthlySummary[]
   refreshTokens               RefreshToken[]
   spaceIntegrations           SpaceIntegration[]
+  budgets                     Budget[]
 }
 
 model RefreshToken {
@@ -157,6 +158,7 @@ model Category {
 
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
+  budgets      Budget[]
 
   @@index([userId])
   @@index([parentId])
@@ -175,6 +177,7 @@ model TransactionGroup {
   user             User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
   accounts         Account[]
   integrations     SpaceIntegration[]
+  budgets          Budget[]
   transactionLinks TransactionGroupAssignment[]
   members          TransactionGroupMember[]
   invites          TransactionGroupInvite[]
@@ -332,4 +335,26 @@ model SpaceIntegration {
   transactions Transaction[]
 
   @@unique([groupId, provider])
+}
+
+// Monthly spending limit for a category, personal (groupId null) or for a space.
+// Spending is matched by category NAME, so a space budget counts every member's
+// own "Supermercado" category.
+model Budget {
+  id         String   @id @default(cuid())
+  userId     String
+  groupId    String?
+  categoryId String
+  amount     Decimal
+  currency   String   @default("ARS")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group    TransactionGroup? @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  category Category          @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([userId, groupId])
+  @@index([groupId])
+  @@index([categoryId])
 }
