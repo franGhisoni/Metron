@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import clsx from "clsx";
+import { AnimatePresence, motion } from "motion/react";
+import { EASE_OUT } from "./ui/motion";
 import { usePendingGroupInvites } from "../hooks/queries";
 import { KIND_LABEL, ROLE_LABEL, useActiveSpace } from "../lib/space";
 
@@ -41,27 +43,35 @@ export const SpaceSwitcher = () => {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        className="flex max-w-[11rem] items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-sm text-slate-100 transition hover:border-slate-500"
+        className="btn-soft flex max-w-[11rem] items-center gap-2 rounded-xl px-2.5 py-1.5 text-sm text-slate-100"
       >
         <span
           className="h-2.5 w-2.5 shrink-0 rounded-full"
-          style={{ backgroundColor: space?.color ?? "#94a3b8" }}
+          style={{
+            backgroundColor: space?.color ?? "#94a3b8",
+            boxShadow: `0 0 10px ${space?.color ?? "#94a3b8"}88`,
+          }}
         />
         <span className="truncate">{space?.name ?? "Personal"}</span>
         {pending > 0 && (
-          <span className="rounded-full bg-brand-600 px-1.5 text-[10px] font-semibold text-white">
+          <span className="btn-primary rounded-full px-1.5 text-[10px] font-semibold">
             {pending}
           </span>
         )}
-        <span className="text-slate-500" aria-hidden>
+        <motion.span className="text-slate-500" aria-hidden animate={{ rotate: open ? 180 : 0 }}>
           ▾
-        </span>
+        </motion.span>
       </button>
 
+      <AnimatePresence>
       {open && (
-        <div
+        <motion.div
           role="listbox"
-          className="absolute left-0 z-50 mt-2 w-64 overflow-hidden rounded-xl border border-slate-700 bg-slate-900 shadow-xl shadow-black/40"
+          className="card absolute left-0 z-50 mt-2 w-64 origin-top-left overflow-hidden"
+          initial={{ opacity: 0, scale: 0.92, y: -6 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.96, y: -4 }}
+          transition={{ duration: 0.22, ease: EASE_OUT }}
         >
           <SpaceOption
             active={!space}
@@ -83,13 +93,14 @@ export const SpaceSwitcher = () => {
           <Link
             to="/settings#espacios"
             onClick={() => setOpen(false)}
-            className="flex items-center justify-between border-t border-slate-800 px-3 py-2.5 text-xs text-slate-300 hover:bg-slate-800"
+            className="flex items-center justify-between border-t border-white/[0.05] px-3 py-2.5 text-xs text-slate-300 hover:bg-white/[0.04]"
           >
             <span>{spaces.length ? "Gestionar espacios" : "Crear un espacio compartido"}</span>
             {pending > 0 && <span className="text-brand-300">{pending} invitación(es)</span>}
           </Link>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };
@@ -113,8 +124,8 @@ const SpaceOption = ({
     aria-selected={active}
     onClick={onClick}
     className={clsx(
-      "flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-slate-800",
-      active && "bg-slate-800/70"
+      "flex w-full items-center gap-3 px-3 py-2.5 text-left transition hover:bg-white/[0.04]",
+      active && "bg-white/[0.05]"
     )}
   >
     <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: color }} />

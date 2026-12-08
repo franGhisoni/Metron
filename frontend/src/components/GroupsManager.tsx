@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ModalBackdrop } from "./ui/Modal";
 import { useNavigate } from "react-router-dom";
 import {
   useAcceptGroupInvite,
@@ -182,7 +183,7 @@ export default function GroupsManager() {
 
   return (
     <>
-      <div id="espacios" className="scroll-mt-24 rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">
+      <div id="espacios" className="card scroll-mt-24 p-4 text-sm">
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex items-center gap-2">
@@ -198,7 +199,7 @@ export default function GroupsManager() {
           </div>
           <button
             onClick={adding ? closeAdd : openAdd}
-            className="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:border-brand-500 hover:text-brand-300"
+            className="btn-soft rounded-xl px-3 py-1.5 text-sm text-slate-200 hover:text-brand-300"
           >
             {adding ? "Cerrar formulario" : "+ Nuevo espacio"}
           </button>
@@ -229,14 +230,14 @@ export default function GroupsManager() {
                   <button
                     onClick={() => void run(() => acceptInvite.mutateAsync(invite.id), "No pudimos aceptar la invitación.")}
                     disabled={acceptInvite.isPending || dismissInvite.isPending}
-                    className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+                    className="btn-primary rounded-xl px-3 py-1.5 text-xs font-medium disabled:opacity-50"
                   >
                     Aceptar
                   </button>
                   <button
                     onClick={() => void run(() => dismissInvite.mutateAsync(invite.id), "No pudimos rechazar la invitación.")}
                     disabled={acceptInvite.isPending || dismissInvite.isPending}
-                    className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-slate-600 disabled:opacity-50"
+                    className="btn-soft rounded-xl px-3 py-1.5 text-xs text-slate-300 hover:border-slate-600 disabled:opacity-50"
                   >
                     Rechazar
                   </button>
@@ -253,7 +254,7 @@ export default function GroupsManager() {
         )}
 
         {adding && (
-          <div className="mb-4 rounded-xl border border-slate-700 bg-slate-950/70 p-4">
+          <div className="tile mb-4 p-4">
             <div className="mb-3 text-sm font-medium text-slate-100">Nuevo espacio</div>
             <p className="mb-3 text-xs text-slate-400">
               Por ejemplo "Hogar" con tu pareja, o "Sodium" con tus socios.
@@ -264,13 +265,13 @@ export default function GroupsManager() {
               setField={(field, value) => updateDraftField(setNewDraft, setNewErrors, field, value)}
             />
             <div className="mt-4 flex justify-end gap-2">
-              <button onClick={closeAdd} className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-300">
+              <button onClick={closeAdd} className="btn-soft rounded-xl px-3 py-2 text-sm text-slate-300">
                 Cancelar
               </button>
               <button
                 onClick={() => void saveNew()}
                 disabled={createGroup.isPending}
-                className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+                className="btn-primary rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50"
               >
                 {createGroup.isPending ? "Creando..." : "Crear espacio"}
               </button>
@@ -290,7 +291,7 @@ export default function GroupsManager() {
               const invite = inviteDraftFor(group.id);
               const isOwner = group.role === "owner";
               return (
-                <div key={group.id} className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
+                <div key={group.id} className="tile p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex min-w-0 items-center gap-3">
                       <span
@@ -319,7 +320,7 @@ export default function GroupsManager() {
                         <button
                           onClick={() => startEdit(group)}
                           disabled={busy}
-                          className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-brand-500 hover:text-brand-300 disabled:opacity-50"
+                          className="btn-soft rounded-xl px-3 py-1.5 text-xs text-slate-300 hover:text-brand-300 disabled:opacity-50"
                         >
                           Editar
                         </button>
@@ -328,7 +329,7 @@ export default function GroupsManager() {
                         <button
                           onClick={() => void remove(group)}
                           disabled={busy || deletingId === group.id}
-                          className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-300 disabled:opacity-50"
+                          className="btn-soft rounded-xl px-3 py-1.5 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-300 disabled:opacity-50"
                         >
                           {deletingId === group.id ? "Eliminando..." : "Eliminar"}
                         </button>
@@ -403,7 +404,7 @@ export default function GroupsManager() {
                       <button
                         onClick={() => void sendInvite(group)}
                         disabled={inviteMember.isPending || !invite.email.trim()}
-                        className="rounded-md bg-brand-600 px-3 py-2 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+                        className="btn-primary rounded-xl px-3 py-2 text-xs font-medium disabled:opacity-50"
                       >
                         Invitar
                       </button>
@@ -429,13 +430,13 @@ export default function GroupsManager() {
             setField={(field, value) => updateDraftField(setEditDraft, setEditErrors, field, value)}
           />
           <div className="mt-4 flex justify-end gap-2">
-            <button onClick={cancelEdit} className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-300">
+            <button onClick={cancelEdit} className="btn-soft rounded-xl px-3 py-2 text-sm text-slate-300">
               Cancelar
             </button>
             <button
               onClick={() => void saveEdit()}
               disabled={updateGroup.isPending}
-              className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+              className="btn-primary rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50"
             >
               {updateGroup.isPending ? "Guardando..." : "Guardar cambios"}
             </button>
@@ -488,7 +489,7 @@ function MemberRow({
             value={member.role}
             disabled={disabled}
             onChange={(event) => onRole(event.target.value as InvitableRole)}
-            className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200"
+            className="field px-2 py-1 text-xs text-slate-200"
             aria-label={`Rol de ${member.email}`}
           >
             {INVITABLE.filter((role) => actorIsOwner || role !== "admin").map((role) => (
@@ -588,20 +589,20 @@ function ModalShell({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
+    <ModalBackdrop onClose={onClose}>
       <div
-        className="w-full max-w-lg rounded-xl border border-slate-700 bg-slate-900 p-5"
+        className="card w-full max-w-lg p-5"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="text-base font-semibold text-slate-100">{title}</div>
-          <button onClick={onClose} className="rounded-md border border-slate-700 px-3 py-1 text-xs text-slate-300">
+          <button onClick={onClose} className="btn-soft rounded-xl px-3 py-1 text-xs text-slate-300">
             Cerrar
           </button>
         </div>
         {children}
       </div>
-    </div>
+    </ModalBackdrop>
   );
 }
 
@@ -659,4 +660,4 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 const inputCls =
-  "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-brand-500";
+  "field w-full px-3 py-2 text-sm";

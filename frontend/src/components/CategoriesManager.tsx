@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ModalBackdrop } from "./ui/Modal";
 import {
   useCategories,
   useCreateCategory,
@@ -170,7 +171,7 @@ export default function CategoriesManager() {
         )}
 
         {adding && (
-          <div className="mb-4 rounded-xl border border-slate-700 bg-slate-950/70 p-4">
+          <div className="tile mb-4 p-4">
             <div className="mb-3 flex items-start justify-between gap-3">
               <div>
                 <div className="text-sm font-medium text-slate-100">Nueva categoría</div>
@@ -180,7 +181,7 @@ export default function CategoriesManager() {
               </div>
               <button
                 onClick={closeAdd}
-                className="rounded-md border border-slate-700 px-3 py-1 text-xs text-slate-300 hover:border-slate-600"
+                className="btn-soft rounded-xl px-3 py-1 text-xs text-slate-300 hover:border-slate-600"
               >
                 Cancelar
               </button>
@@ -197,14 +198,14 @@ export default function CategoriesManager() {
             <div className="mt-4 flex justify-end gap-2">
               <button
                 onClick={closeAdd}
-                className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-300"
+                className="btn-soft rounded-xl px-3 py-2 text-sm text-slate-300"
               >
                 Cancelar
               </button>
               <button
                 onClick={() => void saveNew()}
                 disabled={createCat.isPending}
-                className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+                className="btn-primary rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50"
               >
                 {createCat.isPending ? "Creando..." : "Crear categoría"}
               </button>
@@ -250,14 +251,14 @@ export default function CategoriesManager() {
           <div className="mt-4 flex justify-end gap-2">
             <button
               onClick={cancelEdit}
-              className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-300"
+              className="btn-soft rounded-xl px-3 py-2 text-sm text-slate-300"
             >
               Cancelar
             </button>
             <button
               onClick={() => void saveEdit()}
               disabled={updateCat.isPending}
-              className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+              className="btn-primary rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50"
             >
               {updateCat.isPending ? "Guardando..." : "Guardar cambios"}
             </button>
@@ -295,7 +296,7 @@ function Header({
       <button
         onClick={onAdd}
         disabled={!canAdd}
-        className="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:border-brand-500 hover:text-brand-300 disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn-soft rounded-xl px-3 py-1.5 text-sm text-slate-200 hover:text-brand-300 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {adding ? "Cerrar formulario" : "+ Nueva categoría"}
       </button>
@@ -367,14 +368,14 @@ function Section({
                 <button
                   onClick={() => onEdit(category)}
                   disabled={disabled || isDeleting}
-                  className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-brand-500 hover:text-brand-300 disabled:opacity-50"
+                  className="btn-soft rounded-xl px-3 py-1.5 text-xs text-slate-300 hover:text-brand-300 disabled:opacity-50"
                 >
                   Editar
                 </button>
                 <button
                   onClick={() => void onDelete(category)}
                   disabled={disabled || isDeleting}
-                  className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-300 disabled:opacity-50"
+                  className="btn-soft rounded-xl px-3 py-1.5 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-300 disabled:opacity-50"
                 >
                   {isDeleting ? "Eliminando..." : "Eliminar"}
                 </button>
@@ -458,9 +459,9 @@ function ModalShell({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
+    <ModalBackdrop onClose={onClose}>
       <div
-        className="w-full max-w-lg rounded-xl border border-slate-700 bg-slate-900 p-5"
+        className="card w-full max-w-lg p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-start justify-between gap-3">
@@ -472,19 +473,19 @@ function ModalShell({
           </div>
           <button
             onClick={onClose}
-            className="rounded-md border border-slate-700 px-3 py-1 text-xs text-slate-300"
+            className="btn-soft rounded-xl px-3 py-1 text-xs text-slate-300"
           >
             Cerrar
           </button>
         </div>
         {children}
       </div>
-    </div>
+    </ModalBackdrop>
   );
 }
 
 function CardShell({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 text-sm">{children}</div>;
+  return <div className="card p-4 text-sm">{children}</div>;
 }
 
 function Field({
@@ -564,4 +565,4 @@ function getErrorMessage(error: unknown, fallback: string) {
 }
 
 const inputCls =
-  "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-brand-500";
+  "field w-full px-3 py-2 text-sm";

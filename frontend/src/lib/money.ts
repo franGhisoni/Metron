@@ -1,13 +1,14 @@
 import Decimal from "decimal.js";
 
+// Formatters are cached: animated counters format on every frame.
+const moneyFormatters = {
+  ARS: new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2 }),
+  USD: new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }),
+};
+
 export const fmtMoney = (amount: string | number | Decimal, currency: "ARS" | "USD"): string => {
-  const d = new Decimal(amount.toString());
-  const n = d.toNumber();
-  return new Intl.NumberFormat(currency === "ARS" ? "es-AR" : "en-US", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2,
-  }).format(n);
+  const n = typeof amount === "number" ? amount : new Decimal(amount.toString()).toNumber();
+  return moneyFormatters[currency].format(n);
 };
 
 export const fmtPct = (v: number | null): string =>

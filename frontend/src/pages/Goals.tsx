@@ -112,7 +112,7 @@ export default function GoalsPage() {
   const completedGoals = goals.filter((g) => g.status === "completed");
 
   return (
-    <div className="space-y-6">
+    <div className="stagger space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Metas</h1>
@@ -122,7 +122,7 @@ export default function GoalsPage() {
         </div>
         <button
           onClick={showForm ? closeForm : openCreate}
-          className="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
+          className="btn-soft rounded-xl px-3 py-1.5 text-sm text-slate-200"
         >
           {showForm ? "Cancelar" : "+ Nueva meta"}
         </button>
@@ -134,7 +134,7 @@ export default function GoalsPage() {
       {showForm && (
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="grid gap-3 rounded-lg border border-slate-800 bg-slate-900 p-4 sm:grid-cols-4"
+          className="tile grid gap-3 p-4 sm:grid-cols-4"
         >
           <Field label="Nombre" error={errors.name?.message}>
             <input {...register("name")} className={inputCls} placeholder="Fondo de emergencia" />
@@ -173,7 +173,7 @@ export default function GoalsPage() {
             <button
               type="submit"
               disabled={createGoal.isPending || updateGoal.isPending}
-              className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+              className="btn-primary rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50"
             >
               {createGoal.isPending || updateGoal.isPending
                 ? "Guardando..."
@@ -185,7 +185,7 @@ export default function GoalsPage() {
               <button
                 type="button"
                 onClick={closeForm}
-                className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+                className="btn-soft rounded-xl px-3 py-2 text-sm text-slate-300"
               >
                 Cancelar edicion
               </button>
@@ -261,12 +261,12 @@ const GoalCard = ({
   );
 
   return (
-    <div className="rounded-lg border border-slate-800 bg-slate-900 p-4">
+    <div className="tile p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-lg font-semibold">{goal.name}</h3>
-            <span className="rounded-md border border-slate-700 px-2 py-0.5 text-xs text-slate-300">
+            <span className="rounded-full border border-slate-700 px-2 py-0.5 text-xs text-slate-300">
               {statusLabel(goal.status)}
             </span>
             <span className="text-xs font-medium text-slate-400">{goal.currency}</span>
@@ -328,7 +328,7 @@ const statusLabel = (status: GoalStatus) =>
   STATUSES.find((item) => item.value === status)?.label ?? status;
 
 const inputCls =
-  "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-brand-500";
+  "field w-full px-3 py-2 text-sm";
 
 const Field = ({
   label,

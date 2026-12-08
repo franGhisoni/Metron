@@ -173,7 +173,7 @@ export default function InvestmentsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="stagger space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Inversiones</h1>
@@ -184,13 +184,13 @@ export default function InvestmentsPage() {
         <button
           onClick={() => refreshPrices.mutate()}
           disabled={refreshPrices.isPending || !investmentsQ.data?.length}
-          className="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+          className="btn-soft rounded-xl px-3 py-1.5 text-sm text-slate-200 disabled:opacity-50"
         >
           {refreshPrices.isPending ? "Actualizando..." : "Actualizar cotizaciones"}
         </button>
         <button
           onClick={showForm ? closeForm : openCreate}
-          className="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
+          className="btn-soft rounded-xl px-3 py-1.5 text-sm text-slate-200"
         >
           {showForm ? "Cancelar" : "+ Nueva posicion"}
         </button>
@@ -215,7 +215,7 @@ export default function InvestmentsPage() {
       {showForm && (
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="grid gap-3 rounded-lg border border-slate-800 bg-slate-900 p-4 md:grid-cols-4"
+          className="tile grid gap-3 p-4 md:grid-cols-4"
         >
           <Field label="Ticker" error={errors.symbol?.message}>
             <input {...register("symbol")} className={inputCls} placeholder="AAPL, GGAL.BA, BTC-USD" />
@@ -266,7 +266,7 @@ export default function InvestmentsPage() {
             <button
               type="submit"
               disabled={createInvestment.isPending || updateInvestment.isPending}
-              className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+              className="btn-primary rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50"
             >
               {createInvestment.isPending || updateInvestment.isPending
                 ? "Guardando..."
@@ -278,7 +278,7 @@ export default function InvestmentsPage() {
               <button
                 type="button"
                 onClick={closeForm}
-                className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800"
+                className="btn-soft rounded-xl px-3 py-2 text-sm text-slate-300"
               >
                 Cancelar
               </button>
@@ -307,7 +307,7 @@ export default function InvestmentsPage() {
         )}
       </div>
       {investmentsQ.isError && <p role="alert" className="text-sm text-rose-300">No pudimos cargar tu cartera. <button className="underline" onClick={() => void investmentsQ.refetch()}>Reintentar</button></p>}
-      {!!investmentsQ.data?.length && <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      {!!investmentsQ.data?.length && <section className="card p-4">
         <h2 className="text-sm font-semibold">Distribución de tu cartera</h2>
         <div className="mt-3 space-y-3">{(summaryQ.data?.byAssetType ?? []).map((bucket) => {
           const total = new Decimal(getAmount(summaryQ.data!.currentValue, displayCurrency));
@@ -370,7 +370,7 @@ const InvestmentRow = ({
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
           <div className="text-sm font-semibold text-slate-100">{investment.symbol}</div>
-          <span className="rounded-md border border-slate-700 px-2 py-0.5 text-[11px] text-slate-300">
+          <span className="rounded-full border border-slate-700 px-2 py-0.5 text-[11px] text-slate-300">
             {assetLabel(investment.assetType)}
           </span>
         </div>
@@ -391,10 +391,10 @@ const InvestmentRow = ({
         <div className="text-xs text-slate-500">{fmtPct(pnlPct)}</div>
       </div>
       <div className="flex gap-2 lg:justify-end">
-        <button onClick={onEdit} className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-brand-500">
+        <button onClick={onEdit} className="btn-soft rounded-xl px-3 py-1.5 text-xs text-slate-300">
           Editar
         </button>
-        <button onClick={onDelete} className="rounded-md border border-slate-700 px-3 py-1.5 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-300">
+        <button onClick={onDelete} className="btn-soft rounded-xl px-3 py-1.5 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-300">
           Eliminar
         </button>
       </div>
@@ -417,7 +417,7 @@ const MetricCard = ({
   value: string;
   tone?: "pos" | "neg";
 }) => (
-  <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+  <div className="card p-4">
     <div className="text-xs uppercase tracking-wide text-slate-400">{title}</div>
     <div
       className={
@@ -454,4 +454,4 @@ const Field = ({
 );
 
 const inputCls =
-  "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-brand-500";
+  "field w-full px-3 py-2 text-sm";

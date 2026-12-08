@@ -1,9 +1,30 @@
+@import "@fontsource-variable/manrope";
+@import "@fontsource-variable/sora";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* ------------------------------------------------------------------------
+   Soft-dark neumorphism: surfaces share the page hue and get depth from a
+   dark shadow below-right, a faint light one above-left and a top highlight.
+   ------------------------------------------------------------------------ */
 :root {
   color-scheme: dark;
+  --bg: #0f1218;
+  --surface: #161a23;
+  --surface-hi: #1a1f2a;
+  --inset: #0d1016;
+  --shadow-dark: rgba(0, 0, 0, 0.55);
+  --shadow-light: rgba(255, 255, 255, 0.028);
+  --highlight: rgba(255, 255, 255, 0.05);
+  --accent-a: #3dd3b0;
+  --accent-b: #7c6cf6;
+  --raised: 10px 10px 24px var(--shadow-dark), -8px -8px 20px var(--shadow-light),
+    inset 0 1px 0 var(--highlight);
+  --raised-sm: 5px 5px 12px var(--shadow-dark), -4px -4px 10px var(--shadow-light),
+    inset 0 1px 0 var(--highlight);
+  --pressed: inset 4px 4px 10px rgba(0, 0, 0, 0.6), inset -3px -3px 8px rgba(255, 255, 255, 0.025);
 }
 
 html,
@@ -13,12 +34,210 @@ body,
 }
 
 body {
-  font-family:
-    ui-sans-serif,
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  background: var(--bg);
+  font-feature-settings: "tnum" 1, "cv11" 1;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  font-family: theme("fontFamily.display");
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: rgba(61, 211, 176, 0.3);
+}
+
+/* Slow aurora and grain behind the app. Fixed, so it never repaints content. */
+.app-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg);
+}
+.app-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background:
+    radial-gradient(40% 35% at 15% 10%, rgba(61, 211, 176, 0.11), transparent 70%),
+    radial-gradient(35% 30% at 90% 5%, rgba(124, 108, 246, 0.12), transparent 70%),
+    radial-gradient(45% 40% at 70% 95%, rgba(61, 211, 176, 0.05), transparent 70%);
+  animation: aurora 28s ease-in-out infinite;
+  will-change: transform;
+}
+.app-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+@layer components {
+  /* Raised panel: the main card of every page. */
+  .card {
+    @apply rounded-2xl;
+    background: linear-gradient(150deg, var(--surface-hi), var(--surface) 60%);
+    box-shadow: var(--raised);
+    border: 1px solid rgba(255, 255, 255, 0.025);
+  }
+
+  /* Lower block inside a card: list rows, mini stats. */
+  .tile {
+    @apply rounded-xl;
+    background: rgba(13, 16, 22, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.03);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+    transition: background-color 0.2s ease, transform 0.2s ease;
+  }
+  .tile-hover:hover {
+    background: rgba(31, 37, 49, 0.6);
+  }
+
+  /* Carved-in field: inputs, selects and segmented controls. */
+  .field {
+    @apply rounded-xl text-slate-100 outline-none;
+    background: var(--inset);
+    border: 1px solid rgba(255, 255, 255, 0.03);
+    box-shadow: var(--pressed);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .field:focus,
+  .field:focus-within {
+    border-color: rgba(61, 211, 176, 0.45);
+    box-shadow: var(--pressed), 0 0 0 3px rgba(61, 211, 176, 0.12);
+  }
+  .field::placeholder {
+    @apply text-slate-500;
+  }
+
+  .segmented {
+    @apply inline-flex items-center gap-1 rounded-xl p-1;
+    background: var(--inset);
+    box-shadow: var(--pressed);
+  }
+
+  .btn-primary {
+    @apply font-medium text-slate-950;
+    background: linear-gradient(135deg, var(--accent-a), #5fe0c3 45%, #8f87f8);
+    background-size: 160% 160%;
+    background-position: 0% 50%;
+    box-shadow: 0 6px 18px -6px rgba(61, 211, 176, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    transition: background-position 0.5s ease, box-shadow 0.2s ease, transform 0.12s ease, filter 0.2s ease;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-position: 100% 50%;
+    box-shadow: 0 10px 26px -8px rgba(124, 108, 246, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+
+  .btn-soft {
+    @apply text-slate-200;
+    background: linear-gradient(150deg, var(--surface-hi), var(--surface));
+    border: 1px solid rgba(255, 255, 255, 0.035);
+    box-shadow: var(--raised-sm);
+    transition: box-shadow 0.2s ease, transform 0.12s ease, color 0.2s ease;
+  }
+  .btn-soft:hover:not(:disabled) {
+    @apply text-white;
+  }
+  .btn-soft:active:not(:disabled) {
+    box-shadow: var(--pressed);
+  }
+
+  .pill-active {
+    background: linear-gradient(150deg, #222937, #1a202b);
+    box-shadow: var(--raised-sm);
+  }
+
+  .text-gradient {
+    background: linear-gradient(110deg, #6ee5c6, #9b8cff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Loading placeholder that sweeps instead of spinning. */
+  .skeleton {
+    @apply relative overflow-hidden rounded-lg bg-slate-800/70;
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+}
+
+/* Page sections rise one after another (pages not using <Stagger>). */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-enter {
+  animation: rise-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.stagger > * {
+  animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.stagger > *:nth-child(2) { animation-delay: 0.05s; }
+.stagger > *:nth-child(3) { animation-delay: 0.1s; }
+.stagger > *:nth-child(4) { animation-delay: 0.15s; }
+.stagger > *:nth-child(5) { animation-delay: 0.2s; }
+.stagger > *:nth-child(6) { animation-delay: 0.25s; }
+.stagger > *:nth-child(n + 7) { animation-delay: 0.3s; }
+
+/* Press feedback on every button: a short sink. */
+button:not(:disabled),
+a[role="button"] {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 0.15s;
+}
+button:not(:disabled):active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Thin, quiet scrollbars. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2b3241 transparent;
+}
+
+/* Recharts: soft glow on lines and no focus outline on click. */
+.recharts-wrapper .recharts-surface:focus,
+.recharts-sector:focus,
+.recharts-rectangle:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  button:not(:disabled):active {
+    transform: none;
+  }
 }

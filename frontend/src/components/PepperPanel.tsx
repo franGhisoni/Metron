@@ -36,7 +36,7 @@ const relativeTime = (iso: string) => {
 };
 
 const inputCls =
-  "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-brand-500";
+  "field w-full px-3 py-2 text-sm";
 
 /** Connects a business space to Pepper: cobros as income, monthly costs as expected expenses. */
 export default function PepperPanel({ group }: { group: TransactionGroup }) {
@@ -45,7 +45,7 @@ export default function PepperPanel({ group }: { group: TransactionGroup }) {
 
   if (integrationsQ.isLoading) return null;
   return (
-    <div className="mt-4 rounded-lg border border-slate-800 bg-slate-950/40 p-3">
+    <div className="tile mt-4 p-3">
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium text-slate-200">Pepper</span>
         <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] uppercase tracking-wide text-slate-400">
@@ -99,7 +99,7 @@ function ConnectForm({ group }: { group: TransactionGroup }) {
         <button
           onClick={() => void submit()}
           disabled={connect.isPending || !baseUrl.trim() || token.trim().length < 24}
-          className="rounded-md bg-brand-600 px-3 py-2 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+          className="btn-primary rounded-xl px-3 py-2 text-xs font-medium disabled:opacity-50"
         >
           {connect.isPending ? "Conectando..." : "Conectar"}
         </button>
@@ -153,7 +153,7 @@ function Connected({ integration, group }: { integration: SpaceIntegration; grou
           <button
             onClick={() => void run(() => sync.mutateAsync(integration.id), "No pudimos sincronizar.")}
             disabled={busy}
-            className="rounded-md border border-slate-700 px-3 py-1.5 text-slate-200 hover:border-brand-500 disabled:opacity-50"
+            className="btn-soft rounded-xl px-3 py-1.5 text-slate-200 disabled:opacity-50"
           >
             {sync.isPending ? "Sincronizando..." : "Sincronizar ahora"}
           </button>
@@ -231,7 +231,7 @@ function Connected({ integration, group }: { integration: SpaceIntegration; grou
               "No pudimos guardar el cambio."
             )
           }
-          className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-xs"
+          className="field px-2 py-1 text-xs"
         >
           {[1, 2, 3, 6, 12].map((months) => (
             <option key={months} value={months}>
@@ -250,7 +250,7 @@ function Connected({ integration, group }: { integration: SpaceIntegration; grou
                 void run(() => remove.mutateAsync({ id: integration.id, purge: false }), "No pudimos desconectar.")
               }
               disabled={busy}
-              className="rounded-md border border-slate-700 px-3 py-1.5 hover:border-brand-500"
+              className="btn-soft rounded-xl px-3 py-1.5"
             >
               Conservar movimientos
             </button>

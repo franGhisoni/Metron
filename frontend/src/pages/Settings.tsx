@@ -4,7 +4,7 @@ import GroupsManager from "../components/GroupsManager";
 import { useCurrencyStore } from "../lib/currency";
 import { useAuth, type User } from "../lib/auth";
 import { useGoalFinances, useAccounts } from "../hooks/queries";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 type ProfileForm = {
   phone: string;
@@ -21,6 +21,16 @@ const formFromUser = (user: User | null): ProfileForm => ({
 });
 
 export default function SettingsPage() {
+  const { hash } = useLocation();
+  // Links like /settings#espacios land on that section once it has rendered.
+  useEffect(() => {
+    if (!hash) return;
+    const timer = window.setTimeout(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [hash]);
+
   const financesQ = useGoalFinances();
   const accountsQ = useAccounts();
   const { user, updateProfile } = useAuth();
@@ -57,7 +67,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="stagger space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Ajustes</h1>
         <p className="mt-1 text-sm text-slate-400">
@@ -66,7 +76,7 @@ export default function SettingsPage() {
         </p>
       </div>
 
-      <form onSubmit={submit} className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <form onSubmit={submit} className="card p-4">
         <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="text-xs uppercase tracking-wide text-slate-400">Perfil</div>
@@ -75,7 +85,7 @@ export default function SettingsPage() {
           <button
             type="submit"
             disabled={saving || !user}
-            className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-primary rounded-xl px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60"
           >
             {saving ? "Guardando..." : "Guardar"}
           </button>
@@ -129,7 +139,7 @@ export default function SettingsPage() {
             </span>
           </label>
 
-          <label className="flex items-center gap-3 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-3 text-sm text-slate-300">
+          <label className="tile flex items-center gap-3 px-3 py-3 text-sm text-slate-300">
             <input
               type="checkbox"
               checked={form.fiftyThirtyTwenty}
@@ -149,7 +159,7 @@ export default function SettingsPage() {
         {error ? <div className="mt-4 text-sm text-rose-400">{error}</div> : null}
       </form>
 
-      <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <section className="card p-4">
         <h2 className="font-semibold">Cobertura de tus datos</h2>
         <p className="mt-1 text-sm text-slate-400">Las proyecciones dependen de que registres tus ingresos y gastos de forma consistente.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-3">
@@ -166,4 +176,4 @@ export default function SettingsPage() {
 }
 
 const inputCls =
-  "rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-slate-100 outline-none focus:border-brand-500";
+  "field px-3 py-2 text-slate-100";

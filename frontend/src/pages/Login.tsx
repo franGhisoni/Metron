@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { AuthShell } from "../components/ui/AuthShell";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
@@ -36,10 +37,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-full items-center justify-center p-4">
+    <AuthShell subtitle="Tus finanzas y las de tu hogar, en un solo lugar.">
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="w-full max-w-sm space-y-4 rounded-xl border border-slate-800 bg-slate-900 p-6"
+        className="card w-full space-y-4 p-6"
       >
         <h1 className="text-xl font-semibold text-white">Ingresar</h1>
         <Field label="Email" error={errors.email?.message}>
@@ -57,7 +58,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full rounded-md bg-brand-600 px-3 py-2 font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+          className="btn-primary w-full rounded-xl px-3 py-2 font-medium disabled:opacity-50"
         >
           {isSubmitting ? "Ingresando…" : "Ingresar"}
         </button>
@@ -68,12 +69,12 @@ export default function LoginPage() {
           </Link>
         </p>
       </form>
-    </div>
+    </AuthShell>
   );
 }
 
 const inputCls =
-  "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-brand-500";
+  "field w-full px-3 py-2 text-sm";
 
 const Field = ({
   label,

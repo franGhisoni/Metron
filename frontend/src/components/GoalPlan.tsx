@@ -34,16 +34,16 @@ export default function GoalPlan({ goal }: { goal: SavingsGoal }) {
         <Stat label="Llegada estimada con tu aporte" value={plan.estimatedMonth ?? "No se alcanza en 30 años"} />
       </div>
       {plan.projectedAtTarget !== null && <p className="text-xs text-slate-400">Al plazo objetivo: {money(plan.projectedAtTarget)}.{new Decimal(plan.targetGap ?? 0).gt(0) ? ` Faltarían ${money(plan.targetGap)}.` : ""}</p>}
-      <button type="button" onClick={() => { setExpanded(!expanded); setBalance(goal.currentAmount); }} aria-expanded={expanded} className="rounded-md border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800">
+      <button type="button" onClick={() => { setExpanded(!expanded); setBalance(goal.currentAmount); }} aria-expanded={expanded} className="btn-soft rounded-xl px-3 py-2 text-sm">
         {expanded ? "Ocultar seguimiento" : "Registrar avance y ver proyección"}
       </button>
       {expanded && <div className="space-y-4">
         <form onSubmit={save} className="space-y-2 rounded-lg bg-slate-950/60 p-3">
           <label className="block text-sm">Saldo total ahorrado este mes ({goal.currency})
-            <input aria-label={`Saldo mensual de ${goal.name}`} inputMode="decimal" value={balance} onChange={(event) => { setBalance(event.target.value); checkIn.reset(); }} className="mt-2 w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2" />
+            <input aria-label={`Saldo mensual de ${goal.name}`} inputMode="decimal" value={balance} onChange={(event) => { setBalance(event.target.value); checkIn.reset(); }} className="field mt-2 w-full px-3 py-2" />
           </label>
           <p className="text-xs text-slate-400">Plan al cierre del mes: {money(plan.expectedThisMonth)}. Ingresá el saldo total, incluyendo aportes, retiros y rendimiento real. No mueve dinero entre cuentas.</p>
-          <button disabled={checkIn.isPending} className="rounded-md bg-brand-600 px-3 py-2 text-sm disabled:opacity-50">{checkIn.isPending ? "Guardando..." : plan.checkedThisMonth ? "Corregir saldo del mes" : "Registrar saldo del mes"}</button>
+          <button disabled={checkIn.isPending} className="btn-primary rounded-xl px-3 py-2 text-sm disabled:opacity-50">{checkIn.isPending ? "Guardando..." : plan.checkedThisMonth ? "Corregir saldo del mes" : "Registrar saldo del mes"}</button>
           <p className="text-xs text-slate-500">Durante el mes el registro es provisional; podés corregirlo. La proyección lo toma como saldo de cierre y continúa desde el mes siguiente.</p>
           {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
           {checkIn.isSuccess && <p role="status" className="text-sm text-emerald-400">Saldo registrado. Se actualizó tu proyección.</p>}

@@ -16,8 +16,8 @@ export default defineConfig({
         name: "Metron — Finance",
         short_name: "Metron",
         description: "Personal finance manager (ARS/USD)",
-        theme_color: "#0f172a",
-        background_color: "#0f172a",
+        theme_color: "#0f1218",
+        background_color: "#0f1218",
         display: "standalone",
         start_url: "/",
         icons: [

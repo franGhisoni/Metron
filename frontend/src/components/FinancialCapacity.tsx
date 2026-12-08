@@ -16,7 +16,7 @@ export default function FinancialCapacity({ currency, showLink = false }: { curr
   const committed = data.committed[key];
   const available = committed === null ? null : new Decimal(data.capacity[key]).minus(committed);
   return (
-    <section className="rounded-xl border border-slate-800 bg-slate-900 p-4 sm:p-5">
+    <section className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Tu capacidad de ahorro · {unit}</h2>
         {showLink && <Link to="/goals" className="text-sm text-brand-400 hover:underline">Organizar mis metas →</Link>}

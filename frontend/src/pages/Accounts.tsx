@@ -1,4 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ModalBackdrop } from "../components/ui/Modal";
+import { CountUp } from "../components/ui/motion";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -26,6 +28,16 @@ const ACCOUNT_TYPES = [
   "crypto_wallet",
   "other",
 ] as const;
+
+const ACCOUNT_TYPE_META: Record<(typeof ACCOUNT_TYPES)[number], { label: string; icon: string; tint: string }> = {
+  checking: { label: "Cuenta corriente", icon: "🏦", tint: "#3dd3b0" },
+  savings: { label: "Caja de ahorro", icon: "🐷", tint: "#6ee5c6" },
+  cash: { label: "Efectivo", icon: "💵", tint: "#a3e635" },
+  credit_card: { label: "Tarjeta de crédito", icon: "💳", tint: "#ff8a65" },
+  investment: { label: "Inversión", icon: "📈", tint: "#9b8cff" },
+  crypto_wallet: { label: "Billetera cripto", icon: "🪙", tint: "#fbbf24" },
+  other: { label: "Otra", icon: "◆", tint: "#9aa4b7" },
+};
 
 const FormSchema = z
   .object({
@@ -131,7 +143,7 @@ export default function AccountsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="stagger space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Cuentas</h1>
@@ -143,7 +155,7 @@ export default function AccountsPage() {
         </div>
         {canManage && <button
           onClick={() => { setShowForm(!showForm); setEditingAccount(null); reset(); setError(null); }}
-          className="rounded-md border border-slate-700 px-3 py-1.5 text-sm text-slate-200 hover:bg-slate-800"
+          className="btn-soft rounded-xl px-3 py-1.5 text-sm text-slate-200"
         >
           {showForm ? "Cancelar" : space ? "+ Cuenta compartida" : "+ Nueva"}
         </button>}
@@ -151,7 +163,7 @@ export default function AccountsPage() {
 
       {error && <div role="alert" className="rounded-md border border-rose-800 bg-rose-950/40 p-3 text-sm text-rose-300">{error}</div>}
       {accountsQ.isError && <p role="alert" className="text-sm text-rose-300">No pudimos cargar las cuentas. <button className="underline" onClick={() => void accountsQ.refetch()}>Reintentar</button></p>}
-      {accountsQ.data && accounts.length > 0 && <section className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      {accountsQ.data && accounts.length > 0 && <section className="card p-4">
         <h2 className="text-sm font-semibold">Dinero disponible para el día a día</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">{(["ARS", "USD"] as const).map((currency) => {
           const liquid = accounts.filter((account) => account.currency === currency && ["cash", "checking", "savings"].includes(account.type))
@@ -164,7 +176,7 @@ export default function AccountsPage() {
       {showForm && (
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="grid gap-3 rounded-xl border border-slate-800 bg-slate-900 p-4 sm:grid-cols-3"
+          className="card grid gap-3 p-4 sm:grid-cols-3"
         >
           <Field label="Nombre" error={errors.name?.message}>
             <input {...register("name")} className={inputCls} />
@@ -173,7 +185,7 @@ export default function AccountsPage() {
             <select {...register("type")} className={inputCls} disabled={!!editingAccount}>
               {ACCOUNT_TYPES.map((t) => (
                 <option key={t} value={t}>
-                  {t}
+                  {ACCOUNT_TYPE_META[t].label}
                 </option>
               ))}
             </select>
@@ -215,7 +227,7 @@ export default function AccountsPage() {
             <button
               type="submit"
               disabled={createAcc.isPending || updateAcc.isPending}
-              className="rounded-md bg-brand-600 px-3 py-2 font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+              className="btn-primary rounded-xl px-3 py-2 font-medium disabled:opacity-50"
             >
               {createAcc.isPending || updateAcc.isPending ? "Guardando…" : editingAccount ? "Guardar cambios" : "Crear cuenta"}
             </button>
@@ -270,21 +282,35 @@ const AccountCard = ({
       ? convertStoredAmount(account.balance, account.currency, displayCurrency, blueRate)
       : account.balance;
   const showingConverted = displayCurrency !== account.currency && canConvert;
+  const typeMeta = ACCOUNT_TYPE_META[account.type as (typeof ACCOUNT_TYPES)[number]] ?? ACCOUNT_TYPE_META.other;
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-      <div className="flex items-start justify-between">
-        <div>
-          <div className="text-sm uppercase tracking-wide text-slate-400">{account.type}</div>
-          <div className="text-lg font-semibold">{account.name}</div>
+    <div className="card relative overflow-hidden p-4 transition-transform duration-300 hover:-translate-y-0.5">
+      <span
+        className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full opacity-20 blur-2xl"
+        style={{ backgroundColor: typeMeta.tint }}
+      />
+      <div className="relative flex items-start justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-lg shadow-[inset_2px_2px_5px_rgba(0,0,0,0.6),inset_-2px_-2px_5px_rgba(255,255,255,0.03)]">
+            {typeMeta.icon}
+          </span>
+          <div className="min-w-0">
+            <div className="truncate text-base font-semibold text-slate-50">{account.name}</div>
+            <div className="text-xs text-slate-500">
+              {typeMeta.label} · {account.currency}
+            </div>
+          </div>
         </div>
         <div className="flex gap-3">
           {onEdit && <button onClick={onEdit} className="text-xs text-slate-300 hover:text-white">Editar</button>}
           {onDelete && <button onClick={onDelete} className="text-xs text-slate-500 hover:text-rose-400">Eliminar</button>}
         </div>
       </div>
-      <div className="mt-3 text-2xl font-semibold">
-        {fmtMoney(displayBalance, showingConverted ? displayCurrency : account.currency)}
-      </div>
+      <CountUp
+        value={Number(displayBalance)}
+        format={(n) => fmtMoney(n, showingConverted ? displayCurrency : account.currency)}
+        className="relative mt-4 block font-display text-2xl font-semibold text-slate-50"
+      />
       {showingConverted && (
         <div className="mt-1 text-xs text-slate-500">
           Original: {fmtMoney(account.balance, account.currency)}
@@ -328,7 +354,7 @@ const AccountCard = ({
           <div className={account.canWrite ? "pt-2" : "hidden"}>
             <button
               onClick={() => setPayOpen(true)}
-              className="w-full rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500"
+              className="btn-primary w-full rounded-xl px-3 py-1.5 text-xs font-medium"
             >
               Pagar tarjeta
             </button>
@@ -389,12 +415,9 @@ const PayModal = ({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
-      onClick={onClose}
-    >
+    <ModalBackdrop onClose={onClose}>
       <div
-        className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-900 p-5"
+        className="card w-full max-w-md p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 text-base font-semibold">Pagar {cc.name}</div>
@@ -465,14 +488,14 @@ const PayModal = ({
               {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
               <button
                 onClick={onClose}
-                className="rounded-md border border-slate-700 px-3 py-2 text-sm"
+                className="btn-soft rounded-xl px-3 py-2 text-sm"
               >
                 Cancelar
               </button>
               <button
                 onClick={() => void submit()}
                 disabled={pay.isPending || !sourceId || !amount}
-                className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+                className="btn-primary rounded-xl px-3 py-2 text-sm font-medium disabled:opacity-50"
               >
                 {pay.isPending ? "Pagando…" : "Confirmar pago"}
               </button>
@@ -480,12 +503,12 @@ const PayModal = ({
           </div>
         )}
       </div>
-    </div>
+    </ModalBackdrop>
   );
 };
 
 const inputCls =
-  "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-brand-500";
+  "field w-full px-3 py-2 text-sm";
 
 const Field = ({
   label,

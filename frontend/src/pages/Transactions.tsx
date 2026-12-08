@@ -356,7 +356,7 @@ export default function TransactionsPage() {
   const mirrorCurrency = displayCurrency === "ARS" ? "USD" : "ARS";
 
   return (
-    <div className="space-y-6">
+    <div className="stagger space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Movimientos</h1>
         <p className="mt-1 text-sm text-slate-400">
@@ -367,12 +367,12 @@ export default function TransactionsPage() {
       </div>
 
       {!canWrite && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 px-4 py-3 text-sm text-slate-400">
+        <div className="card px-4 py-3 text-sm text-slate-400">
           En {space?.name} solo podés ver. Pedile a un admin que te dé permiso de carga.
         </div>
       )}
 
-      <div className={canWrite ? "rounded-xl border border-slate-800 bg-slate-900 p-4" : "hidden"}>
+      <div className={canWrite ? "card p-4" : "hidden"}>
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="text-xs uppercase tracking-wide text-slate-400">
@@ -384,7 +384,7 @@ export default function TransactionsPage() {
                 : "El quick add deja afuera friccion innecesaria. El modo normal mantiene control fino."}
             </p>
           </div>
-          <div className="inline-flex rounded-lg border border-slate-700 bg-slate-950/60 p-1">
+          <div className="tile inline-flex p-1">
             <ModeButton
               active={formMode === "quick"}
               onClick={() => setFormMode("quick")}
@@ -492,7 +492,7 @@ export default function TransactionsPage() {
             </Field>
 
             <div className="sm:col-span-2 lg:col-span-2">
-              <div className="rounded-lg border border-dashed border-slate-700 bg-slate-950/40 px-3 py-2 text-xs text-slate-400">
+              <div className="tile border-dashed px-3 py-2 text-xs text-slate-400">
                 Tip rapido: usa "Repetir" para clonar un movimiento parecido o "Editar" para tocar
                 el registro original sin reescribirlo desde cero.
               </div>
@@ -555,7 +555,7 @@ export default function TransactionsPage() {
 
               {isCcAccount && (
                 <div className="sm:col-span-2 lg:col-span-2">
-                  <div className="rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs text-slate-400">
+                  <div className="tile px-3 py-2 text-xs text-slate-400">
                     En tarjetas de credito las compras se guardan siempre como pagadas porque la
                     deuda se controla desde el resumen de la tarjeta.
                   </div>
@@ -576,7 +576,7 @@ export default function TransactionsPage() {
               <button
                 type="button"
                 onClick={resetToStoredDraft}
-                className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:border-slate-600"
+                className="btn-soft rounded-xl px-3 py-2 text-sm text-slate-300 hover:border-slate-600"
               >
                 Cancelar edicion
               </button>
@@ -584,14 +584,14 @@ export default function TransactionsPage() {
             <button
               type="button"
               onClick={resetToStoredDraft}
-              className="rounded-md border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:border-slate-600"
+              className="btn-soft rounded-xl px-3 py-2 text-sm text-slate-300 hover:border-slate-600"
             >
               Limpiar
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-brand-600 px-3 py-2 font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+              className="btn-primary rounded-xl px-3 py-2 font-medium disabled:opacity-50"
             >
               {isSubmitting
                 ? "Guardando..."
@@ -605,7 +605,7 @@ export default function TransactionsPage() {
         </form>
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+      <div className="card p-4">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -619,7 +619,7 @@ export default function TransactionsPage() {
             <div>
               <div className="mb-1 text-xs uppercase tracking-wide text-slate-500">Rango</div>
               <div className="flex items-center gap-2">
-                <div className="inline-flex rounded-lg border border-slate-700 bg-slate-950/60 p-1">
+                <div className="tile inline-flex p-1">
                   <ModeButton
                     active={listPreset === "month"}
                     onClick={() => setListPreset("month")}
@@ -644,10 +644,10 @@ export default function TransactionsPage() {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-xs text-slate-400">Buscar por descripción
-              <input value={search} onChange={(event) => setSearch(event.target.value)} maxLength={120} placeholder="Alquiler, supermercado, sueldo..." className="block w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm" />
+              <input value={search} onChange={(event) => setSearch(event.target.value)} maxLength={120} placeholder="Alquiler, supermercado, sueldo..." className="field block w-full px-3 py-2 text-sm" />
             </label>
             <label className="space-y-1 text-xs text-slate-400">Estado del movimiento
-              <select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value as typeof filterStatus)} className="block w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm">
+              <select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value as typeof filterStatus)} className="field block w-full px-3 py-2 text-sm">
                 <option value="">Todos los estados</option><option value="paid">Pagados</option><option value="pending">Pendientes</option><option value="scheduled">Programados</option>
               </select>
             </label>
@@ -700,7 +700,7 @@ export default function TransactionsPage() {
               onClear={() => setFilterGroupIds([])}
             />}
 
-            <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+            <div className="tile p-3">
               <div className="mb-2 flex items-center justify-between">
                 <div>
                   <div className="text-xs uppercase tracking-wide text-slate-400">Filtro actual</div>
@@ -992,7 +992,7 @@ function ModeButton({
       className={
         "rounded-md px-3 py-1.5 text-sm transition " +
         (active
-          ? "bg-brand-600 text-white"
+          ? "btn-primary"
           : "text-slate-300 hover:bg-slate-800 hover:text-white")
       }
     >
@@ -1048,7 +1048,7 @@ function ChecklistPanel({
   emptyLabel?: string;
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+    <div className="tile p-3">
       <div className="mb-2 flex items-center justify-between gap-3">
         <div>
           <div className="text-xs uppercase tracking-wide text-slate-400">{label}</div>
@@ -1080,7 +1080,7 @@ function ChecklistGrid({
 }) {
   if (options.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-slate-700 px-3 py-4 text-xs text-slate-500">
+      <div className="rounded-xl border border-dashed border-slate-700 px-3 py-4 text-xs text-slate-500">
         {emptyLabel}
       </div>
     );
@@ -1149,7 +1149,7 @@ function FilterChip({ label, tone }: { label: string; tone?: string }) {
 }
 
 const inputCls =
-  "w-full rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-sm outline-none focus:border-brand-500";
+  "field w-full px-3 py-2 text-sm";
 const selectCls = inputCls;
 
 const Field = ({
@@ -1268,7 +1268,7 @@ function MonthNavigator({
   };
 
   return (
-    <div className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-950/60 px-2 py-1">
+    <div className="tile flex items-center gap-1 px-2 py-1">
       <button
         type="button"
         onClick={prev}

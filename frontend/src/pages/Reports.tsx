@@ -109,7 +109,7 @@ export default function ReportsPage() {
   const previousNet = previousSummaryQ.data ? dualToString(previousSummaryQ.data.net, displayCurrency) : "0";
 
   return (
-    <div className="space-y-6">
+    <div className="stagger space-y-6">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="text-2xl font-semibold">Reportes</h1>
@@ -126,7 +126,7 @@ export default function ReportsPage() {
             <select
               value={selectedMonth}
               onChange={(event) => setSelectedMonth(event.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-slate-100 outline-none focus:border-brand-500"
+              className="field px-3 py-2 text-slate-100"
             >
               {monthOptions.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -160,7 +160,7 @@ export default function ReportsPage() {
           delta={getComparisonDelta(selectedNet, previousNet)}
           currency={displayCurrency}
         />
-        <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+        <div className="card p-4">
           <div className="text-xs uppercase tracking-wide text-slate-400">Tasa de ahorro</div>
           <div className="mt-1 text-xl font-semibold text-slate-100">
             {summaryQ.data ? fmtPct(summaryQ.data.savingsRate) : "..."}
@@ -358,7 +358,7 @@ const ComparisonCard = ({
   const tone = invertTone ? !isPositive : isPositive;
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
+    <div className="card p-4">
       <div className="text-xs uppercase tracking-wide text-slate-400">{title}</div>
       <div className="mt-1 text-xl font-semibold text-slate-100">{value}</div>
       <div className={clsx("mt-2 text-xs", tone ? "text-emerald-400" : "text-orange-300")}>
